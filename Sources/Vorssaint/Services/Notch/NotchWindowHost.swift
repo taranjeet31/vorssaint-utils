@@ -713,6 +713,7 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
             desktopReadings = 0
             guard !concealedForMissionControl else { panel.ignoresMouseEvents = true; return }
             concealedForMissionControl = true
+            DesktopCompanionBridge.shared.onSuspendedChange(true, .missionControl)
             // Reopened during the fade back in, the panel is still on its way
             // to the alpha kept from the first entry.
             if !restoringFromMissionControl { missionControlAlpha = panel.alphaValue }

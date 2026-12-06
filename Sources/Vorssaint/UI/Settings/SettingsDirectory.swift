@@ -578,7 +578,14 @@ enum SettingsDirectory {
                                       icon: "macbook",
                                       keywords: [notch.description, "notch"], terms: islandTerms),
                 SettingsDirectoryItem(page: .notchMascot, title: mascot.title,
-                                      icon: AppFeature.notchMascot.symbolName, keywords: mascot.searchKeywords,
+                                      icon: AppFeature.notchMascot.symbolName,
+                                      keywords: mascot.searchKeywords + [
+                                        FeatureStrings.desktopCompanion(language).title,
+                                        FeatureStrings.desktopCompanion(language).enable,
+                                        FeatureStrings.desktopCompanion(language).companionSize,
+                                        FeatureStrings.desktopCompanion(language).movementSpeed,
+                                        FeatureStrings.desktopCompanion(language).playAnimation,
+                                      ],
                                       terms: [
                                         .init([mascot.shape], when: state.minimalMascot),
                                         .init([mascot.side], when: state.hardware.notchedDisplay || !state.capsule),

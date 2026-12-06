@@ -1822,6 +1822,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             menu.addItem(shelfItem)
         }
 
+        if DesktopCompanionService.shared.canReturnHome {
+            let companionStrings = FeatureStrings.desktopCompanion(L10n.shared.language)
+            let recallItem = NSMenuItem(title: companionStrings.returnHome,
+                                        action: #selector(menuReturnCompanionHome), keyEquivalent: "")
+            recallItem.target = self
+            menu.addItem(recallItem)
+        }
+
         let updatesItem = NSMenuItem(title: strings.menuCheckUpdates, action: #selector(menuCheckUpdates), keyEquivalent: "")
         updatesItem.target = self
         menu.addItem(updatesItem)
@@ -1875,6 +1883,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     @objc private func menuOpenShelf() {
         ShelfService.shared.expandDocked()
+    }
+
+    @objc private func menuReturnCompanionHome() {
+        DesktopCompanionService.shared.returnHome()
     }
 
     @objc private func menuCheckUpdates() {

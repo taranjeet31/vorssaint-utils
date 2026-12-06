@@ -1031,6 +1031,9 @@ enum DefaultsKey {
     static let notchMascotSide = "notchMascotSide" // NotchMascotSide.rawValue, beside the camera
     static let notchMascotVisitFrequency = "notchMascotVisitFrequency" // NotchMascotVisitFrequency.rawValue
     static let notchMascotHidesWhenIdle = "notchMascotHidesWhenIdle" // hops into the island after a quiet while
+    static let notchMascotDesktopEnabled = "notchMascotDesktopEnabled" // opt-in desktop exploration
+    static let notchMascotDesktopSize = "notchMascotDesktopSize" // DesktopCompanionSize.rawValue
+    static let notchMascotDesktopSpeed = "notchMascotDesktopSpeed" // DesktopCompanionSpeed.rawValue
     static let notchCommandBar = "notchCommandBar" // the Command Bar comes out of the island
     static let notchCommandBarStyle = "notchCommandBarStyle" // NotchCommandBarStyle.rawValue
     // Legacy inverse preference; the explicit visibility switch supersedes it.
@@ -1653,6 +1656,9 @@ enum Defaults {
         DefaultsKey.notchMascotSide: NotchMascotSide.left.rawValue,
         DefaultsKey.notchMascotVisitFrequency: NotchMascotVisitFrequency.normal.rawValue,
         DefaultsKey.notchMascotHidesWhenIdle: true,
+        DefaultsKey.notchMascotDesktopEnabled: false,
+        DefaultsKey.notchMascotDesktopSize: DesktopCompanionSize.medium.rawValue,
+        DefaultsKey.notchMascotDesktopSpeed: DesktopCompanionSpeed.normal.rawValue,
         DefaultsKey.notchCommandBar: true,
         DefaultsKey.notchCommandBarStyle: NotchCommandBarStyle.droplet.rawValue,
         DefaultsKey.notchHideInCaptures: false,

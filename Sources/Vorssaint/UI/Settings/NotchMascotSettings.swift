@@ -12,6 +12,7 @@ struct NotchMascotSettings: View {
     @ObservedObject private var l10n = L10n.shared
     /// Redraws when the island or the Command Bar is installed or removed.
     @ObservedObject private var features = FeatureRuntime.shared
+    @ObservedObject private var desktopCompanion = DesktopCompanionService.shared
     @AppStorage(DefaultsKey.notchEnabled) private var islandEnabled = false
     @AppStorage(DefaultsKey.notchSilhouette) private var silhouette = NotchSilhouette.capsule.rawValue
     @AppStorage(DefaultsKey.notchMascotEnabled) private var enabled = false
@@ -25,9 +26,14 @@ struct NotchMascotSettings: View {
     @AppStorage(DefaultsKey.notchMascotVisitFrequency) private var frequency = NotchMascotVisitFrequency.normal.rawValue
     @AppStorage(DefaultsKey.notchCommandBar) private var commandBar = true
     @AppStorage(DefaultsKey.notchCommandBarStyle) private var commandBarStyle = NotchCommandBarStyle.droplet.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopEnabled) private var desktopEnabled = false
+    @AppStorage(DefaultsKey.notchMascotDesktopSize) private var desktopSize = DesktopCompanionSize.medium.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopSpeed) private var desktopSpeed = DesktopCompanionSpeed.normal.rawValue
+    @State private var selectedPlayAction = DesktopCompanionPlayableAction.hop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var text: NotchMascotStrings { FeatureStrings.notchMascot(l10n.language) }
+    private var desktopText: DesktopCompanionStrings { FeatureStrings.desktopCompanion(l10n.language) }
     private var editor: NotchEditorStrings { FeatureStrings.notchEditor(l10n.language) }
 
     private var look: NotchMascotLook {
@@ -59,6 +65,7 @@ struct NotchMascotSettings: View {
                                      language: l10n.language)
                 appearance
                 behavior
+                desktopCompanionCard
                 commandBarCard
             }
             .padding(embedded ? [.bottom] : .all, 22)
@@ -222,6 +229,68 @@ struct NotchMascotSettings: View {
             switchRow("theatermasks", text.reactions, caption: text.reactionsHint, isOn: $reactions)
         }
         .animation(animation, value: visits)
+    }
+
+    // MARK: Desktop Companion
+
+    private var desktopCompanionCard: some View {
+        SettingsCard(title: desktopText.title) {
+            switchRow("desktopcomputer", desktopText.enable, caption: desktopText.enableHint, isOn: $desktopEnabled)
+                .onChange(of: desktopEnabled) { _, _ in
+                    DesktopCompanionService.shared.syncWithPreferences()
+                }
+            if desktopEnabled {
+                HStack(spacing: 10) {
+                    Button(desktopText.exploreDesktop) {
+                        desktopCompanion.exploreDesktop()
+                    }
+                    .disabled(!desktopCompanion.canExploreDesktop)
+                    Button(desktopText.returnHome) {
+                        desktopCompanion.returnHome()
+                    }
+                    .disabled(!desktopCompanion.canReturnHome)
+                }
+                .padding(.leading, settingsRowTextInset)
+                .transition(.opacity)
+
+                SettingsChoiceRow(symbol: "arrow.up.left.and.arrow.down.right", title: desktopText.companionSize,
+                                  selection: $desktopSize) {
+                    ForEach(DesktopCompanionSize.allCases) {
+                        Text(desktopText.size($0)).tag($0.rawValue)
+                    }
+                }
+                .onChange(of: desktopSize) { _, _ in
+                    DesktopCompanionService.shared.syncWithPreferences()
+                }
+
+                SettingsChoiceRow(symbol: "gauge.with.dots.needle.67percent", title: desktopText.movementSpeed,
+                                  selection: $desktopSpeed) {
+                    ForEach(DesktopCompanionSpeed.allCases) {
+                        Text(desktopText.speed($0)).tag($0.rawValue)
+                    }
+                }
+                .onChange(of: desktopSpeed) { _, _ in
+                    DesktopCompanionService.shared.syncWithPreferences()
+                }
+
+                SettingsRow(symbol: "play.circle", title: desktopText.playAnimation) {
+                    HStack(spacing: 8) {
+                        Picker(desktopText.playAnimation, selection: $selectedPlayAction) {
+                            ForEach(DesktopCompanionPlayableAction.allCases) {
+                                Text(desktopText.action($0)).tag($0)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 110)
+                        Button(desktopText.playAnimation) {
+                            desktopCompanion.playAction(selectedPlayAction)
+                        }
+                        .disabled(!desktopCompanion.isEnabled)
+                    }
+                }
+            }
+        }
+        .animation(animation, value: desktopEnabled)
     }
 
     // MARK: Command Bar

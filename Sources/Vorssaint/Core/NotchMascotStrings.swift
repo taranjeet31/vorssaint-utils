@@ -547,3 +547,234 @@ extension FeatureStrings {
         }
     }
 }
+
+struct DesktopCompanionStrings {
+    let title: String
+    let enable: String
+    let enableHint: String
+    let exploreDesktop: String
+    let returnHome: String
+    let companionSize: String
+    let sizeSmall: String
+    let sizeMedium: String
+    let sizeLarge: String
+    let movementSpeed: String
+    let speedSlow: String
+    let speedNormal: String
+    let speedFast: String
+    let playAnimation: String
+    let actionFloat: String
+    let actionHop: String
+    let actionPeek: String
+
+    func size(_ size: DesktopCompanionSize) -> String {
+        switch size {
+        case .small: return sizeSmall
+        case .medium: return sizeMedium
+        case .large: return sizeLarge
+        }
+    }
+
+    func speed(_ speed: DesktopCompanionSpeed) -> String {
+        switch speed {
+        case .slow: return speedSlow
+        case .normal: return speedNormal
+        case .fast: return speedFast
+        }
+    }
+
+    func action(_ action: DesktopCompanionPlayableAction) -> String {
+        switch action {
+        case .float: return actionFloat
+        case .hop: return actionHop
+        case .peek: return actionPeek
+        }
+    }
+}
+
+extension FeatureStrings {
+    static func desktopCompanion(_ language: AppLanguage) -> DesktopCompanionStrings {
+        switch language {
+        case .enUS: return DesktopCompanionStrings(
+            title: "Desktop Companion",
+            enable: "Enable desktop companion",
+            enableHint: "Allow the companion to leave the Dynamic Island, move across the desktop, and return home.",
+            exploreDesktop: "Explore desktop",
+            returnHome: "Return home",
+            companionSize: "Companion size",
+            sizeSmall: "Small", sizeMedium: "Medium", sizeLarge: "Large",
+            movementSpeed: "Movement speed",
+            speedSlow: "Slow", speedNormal: "Normal", speedFast: "Fast",
+            playAnimation: "Play animation",
+            actionFloat: "Float", actionHop: "Hop", actionPeek: "Peek")
+        case .ptBR: return DesktopCompanionStrings(
+            title: "Companheiro na mesa",
+            enable: "Ativar companheiro na mesa",
+            enableHint: "Permite que o companheiro saia da Dynamic Island, explore a mesa e volte para casa.",
+            exploreDesktop: "Explorar mesa",
+            returnHome: "Voltar para casa",
+            companionSize: "Tamanho do companheiro",
+            sizeSmall: "Pequeno", sizeMedium: "Médio", sizeLarge: "Grande",
+            movementSpeed: "Velocidade",
+            speedSlow: "Lenta", speedNormal: "Normal", speedFast: "Rápida",
+            playAnimation: "Reproduzir animação",
+            actionFloat: "Flutuar", actionHop: "Pular", actionPeek: "Espiar")
+        case .es: return DesktopCompanionStrings(
+            title: "Compañero de escritorio",
+            enable: "Activar compañero de escritorio",
+            enableHint: "Permite que el compañero salga de la Dynamic Island, se mueva por el escritorio y vuelva a casa.",
+            exploreDesktop: "Explorar escritorio",
+            returnHome: "Volver a casa",
+            companionSize: "Tamaño del compañero",
+            sizeSmall: "Pequeño", sizeMedium: "Mediano", sizeLarge: "Grande",
+            movementSpeed: "Velocidad",
+            speedSlow: "Lenta", speedNormal: "Normal", speedFast: "Rápida",
+            playAnimation: "Reproducir animación",
+            actionFloat: "Flotar", actionHop: "Saltar", actionPeek: "Asomarse")
+        case .sk: return DesktopCompanionStrings(
+            title: "Spoločník na ploche",
+            enable: "Povoliť spoločníka na ploche",
+            enableHint: "Umožní spoločníkovi opustiť Dynamic Island, presúvať sa po ploche a vrátiť sa domov.",
+            exploreDesktop: "Preskúmať plochu",
+            returnHome: "Vrátiť sa domov",
+            companionSize: "Veľkosť spoločníka",
+            sizeSmall: "Malý", sizeMedium: "Stredný", sizeLarge: "Veľký",
+            movementSpeed: "Rýchlosť pohybu",
+            speedSlow: "Pomalá", speedNormal: "Normálna", speedFast: "Rýchla",
+            playAnimation: "Prehrať animáciu",
+            actionFloat: "Vznášať sa", actionHop: "Poskočiť", actionPeek: "Nakuknúť")
+        case .de: return DesktopCompanionStrings(
+            title: "Schreibtisch-Begleiter",
+            enable: "Schreibtisch-Begleiter aktivieren",
+            enableHint: "Erlaubt dem Begleiter, die Dynamic Island zu verlassen, sich auf dem Schreibtisch zu bewegen und zurückzukehren.",
+            exploreDesktop: "Schreibtisch erkunden",
+            returnHome: "Zurück nach Hause",
+            companionSize: "Größe des Begleiters",
+            sizeSmall: "Klein", sizeMedium: "Mittel", sizeLarge: "Groß",
+            movementSpeed: "Bewegungsgeschwindigkeit",
+            speedSlow: "Langsam", speedNormal: "Normal", speedFast: "Schnell",
+            playAnimation: "Animation abspielen",
+            actionFloat: "Schweben", actionHop: "Hüpfen", actionPeek: "Spähen")
+        case .fr: return DesktopCompanionStrings(
+            title: "Compagnon de bureau",
+            enable: "Activer le compagnon de bureau",
+            enableHint: "Permet au compagnon de quitter la Dynamic Island, se déplacer sur le bureau et rentrer.",
+            exploreDesktop: "Explorer le bureau",
+            returnHome: "Rentrer à la maison",
+            companionSize: "Taille du compagnon",
+            sizeSmall: "Petit", sizeMedium: "Moyen", sizeLarge: "Grand",
+            movementSpeed: "Vitesse de déplacement",
+            speedSlow: "Lente", speedNormal: "Normale", speedFast: "Rapide",
+            playAnimation: "Lire l’animation",
+            actionFloat: "Flotter", actionHop: "Bondir", actionPeek: "Jeter un œil")
+        case .it: return DesktopCompanionStrings(
+            title: "Compagno sulla scrivania",
+            enable: "Abilita compagno sulla scrivania",
+            enableHint: "Consente al compagno di uscire dalla Dynamic Island, muoversi sulla scrivania e tornare a casa.",
+            exploreDesktop: "Esplora scrivania",
+            returnHome: "Torna a casa",
+            companionSize: "Dimensione del compagno",
+            sizeSmall: "Piccolo", sizeMedium: "Medio", sizeLarge: "Grande",
+            movementSpeed: "Velocità di movimento",
+            speedSlow: "Lenta", speedNormal: "Normale", speedFast: "Veloce",
+            playAnimation: "Riproduci animazione",
+            actionFloat: "Fluttua", actionHop: "Salta", actionPeek: "Sbircia")
+        case .ru: return DesktopCompanionStrings(
+            title: "Компаньон на рабочем столе",
+            enable: "Включить компаньона на столе",
+            enableHint: "Позволяет компаньону покидать Dynamic Island, перемещаться по рабочему столу и возвращаться домой.",
+            exploreDesktop: "Исследовать стол",
+            returnHome: "Вернуться домой",
+            companionSize: "Размер компаньона",
+            sizeSmall: "Маленький", sizeMedium: "Средний", sizeLarge: "Большой",
+            movementSpeed: "Скорость движения",
+            speedSlow: "Медленно", speedNormal: "Обычно", speedFast: "Быстро",
+            playAnimation: "Воспроизвести анимацию",
+            actionFloat: "Парить", actionHop: "Прыгнуть", actionPeek: "Выглянуть")
+        case .tr: return DesktopCompanionStrings(
+            title: "Masaüstü Yoldaşı",
+            enable: "Masaüstü yoldaşını etkinleştir",
+            enableHint: "Yoldaşın Dynamic Island’dan ayrılıp masaüstünde dolaşmasına ve eve dönmesine izin verir.",
+            exploreDesktop: "Masaüstünü keşfet",
+            returnHome: "Eve dön",
+            companionSize: "Yoldaş boyutu",
+            sizeSmall: "Küçük", sizeMedium: "Orta", sizeLarge: "Büyük",
+            movementSpeed: "Hareket hızı",
+            speedSlow: "Yavaş", speedNormal: "Normal", speedFast: "Hızlı",
+            playAnimation: "Animasyonu oynat",
+            actionFloat: "Süzül", actionHop: "Zıpla", actionPeek: "Göz at")
+        case .ja: return DesktopCompanionStrings(
+            title: "デスクトップコンパニオン",
+            enable: "デスクトップコンパニオンを有効にする",
+            enableHint: "コンパニオンが Dynamic Island から出てデスクトップを移動し、帰れるようにします。",
+            exploreDesktop: "デスクトップを探索",
+            returnHome: "ホームに戻る",
+            companionSize: "コンパニオンのサイズ",
+            sizeSmall: "小", sizeMedium: "中", sizeLarge: "大",
+            movementSpeed: "移動速度",
+            speedSlow: "遅い", speedNormal: "標準", speedFast: "速い",
+            playAnimation: "アニメーションを再生",
+            actionFloat: "浮遊", actionHop: "ホップ", actionPeek: "のぞく")
+        case .ko: return DesktopCompanionStrings(
+            title: "데스크톱 컴패니언",
+            enable: "데스크톱 컴패니언 활성화",
+            enableHint: "컴패니언이 Dynamic Island를 떠나 데스크톱을 돌아다니고 집으로 돌아올 수 있게 합니다.",
+            exploreDesktop: "데스크톱 탐색",
+            returnHome: "집으로 돌아가기",
+            companionSize: "컴패니언 크기",
+            sizeSmall: "작게", sizeMedium: "보통", sizeLarge: "크게",
+            movementSpeed: "이동 속도",
+            speedSlow: "느리게", speedNormal: "보통", speedFast: "빠르게",
+            playAnimation: "애니메이션 재생",
+            actionFloat: "떠다니기", actionHop: "깡충", actionPeek: "빼꼼")
+        case .zhHans: return DesktopCompanionStrings(
+            title: "桌面伙伴",
+            enable: "启用桌面伙伴",
+            enableHint: "允许伙伴离开灵动岛，在桌面上自由移动并返回家中。",
+            exploreDesktop: "探索桌面",
+            returnHome: "回到岛中",
+            companionSize: "伙伴大小",
+            sizeSmall: "小", sizeMedium: "中", sizeLarge: "大",
+            movementSpeed: "移动速度",
+            speedSlow: "慢", speedNormal: "正常", speedFast: "快",
+            playAnimation: "播放动画",
+            actionFloat: "漂浮", actionHop: "跳跃", actionPeek: "探头")
+        case .zhTW: return DesktopCompanionStrings(
+            title: "桌面夥伴",
+            enable: "啟用桌面夥伴",
+            enableHint: "允許夥伴離開動態島，在桌面上移動並返回家中。",
+            exploreDesktop: "探索桌面",
+            returnHome: "回到島中",
+            companionSize: "夥伴大小",
+            sizeSmall: "小", sizeMedium: "中", sizeLarge: "大",
+            movementSpeed: "移動速度",
+            speedSlow: "慢", speedNormal: "正常", speedFast: "快",
+            playAnimation: "播放動畫",
+            actionFloat: "漂浮", actionHop: "跳躍", actionPeek: "探頭")
+        case .zhHK: return DesktopCompanionStrings(
+            title: "桌面夥伴",
+            enable: "啟用桌面夥伴",
+            enableHint: "允許夥伴離開動態島，在桌面上移動並返回家中。",
+            exploreDesktop: "探索桌面",
+            returnHome: "回到島中",
+            companionSize: "夥伴大小",
+            sizeSmall: "小", sizeMedium: "中", sizeLarge: "大",
+            movementSpeed: "移動速度",
+            speedSlow: "慢", speedNormal: "正常", speedFast: "快",
+            playAnimation: "播放動畫",
+            actionFloat: "漂浮", actionHop: "跳躍", actionPeek: "探頭")
+        case .uk: return DesktopCompanionStrings(
+            title: "Компаньйон на робочому столі",
+            enable: "Увімкнути компаньйона на столі",
+            enableHint: "Дозволяє компаньйону залишати Dynamic Island, рухатися робочим столом і повертатися додому.",
+            exploreDesktop: "Дослідити стіл",
+            returnHome: "Повернутися додому",
+            companionSize: "Розмір компаньйона",
+            sizeSmall: "Малий", sizeMedium: "Середній", sizeLarge: "Великий",
+            movementSpeed: "Швидкість руху",
+            speedSlow: "Повільна", speedNormal: "Звичайна", speedFast: "Швидка",
+            playAnimation: "Відтворити анімацію",
+            actionFloat: "Ширяти", actionHop: "Стрибнути", actionPeek: "Виглянути")
+        }
+    }
+}

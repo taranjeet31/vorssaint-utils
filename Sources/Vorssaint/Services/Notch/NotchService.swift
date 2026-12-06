@@ -284,6 +284,7 @@ final class NotchService: ObservableObject {
             guard hiddenInFullscreen != oldValue else { return }
             NotificationCenter.default.post(name: Self.fullscreenVisibilityDidChange, object: self,
                                             userInfo: ["hidden": hiddenInFullscreen])
+            DesktopCompanionBridge.shared.onSuspendedChange(hiddenInFullscreen, .fullscreenApp)
         }
     }
     private var settingsSignature = ""
@@ -559,8 +560,22 @@ final class NotchService: ObservableObject {
     var mascotSide: NotchMascotSide { mascotSideAtSync ?? NotchMascotSupport.side() }
 
     /// The companion rests in the closed island when nothing else is there,
-    /// unless it hides in the island.
-    var mascotAtRest: Bool { mascotOn && idleContent == .none && !mascotInBar && !mascotTucked }
+    /// unless it hides in the island or is currently exploring the desktop.
+    var mascotAtRest: Bool {
+        mascotOn && idleContent == .none && !mascotInBar && !mascotTucked
+            && !DesktopCompanionBridge.shared.suppressesIslandMascot()
+    }
+
+    var companionHomeGeometry: NotchGeometry? { running ? geometry : nil }
+    var isSessionLocked: Bool { session.locked }
+    var isSessionSleeping: Bool { session.sleeping || session.displaysSleeping }
+    var isMissionControlActive: Bool { windowHost?.isConcealedForMissionControl == true }
+    var isFullscreenActive: Bool { hiddenInFullscreen }
+    var isCaptureControlsActive: Bool { captureControls != nil }
+
+    func desktopCompanionPresentationDidChange() {
+        refreshPresentation(animated: false)
+    }
 
     /// The face it keeps at rest: wide awake while Keep Awake holds the Mac up.
     var mascotRestingMood: NotchMascotMood { KeepAwakeManager.shared.isActive ? .alert : .idle }
@@ -1325,6 +1340,7 @@ final class NotchService: ObservableObject {
         mascotWasEnabled = mascotEnabled
         let hidingToggled = syncMascotHiding(switchedOn: mascotToggled && mascotEnabled)
         if mascotToggled, !expanded { stageMascotEntrance(arriving: mascotEnabled) }
+        DesktopCompanionBridge.shared.onSyncPreferences()
         refreshPresentation(animated: (mascotToggled || hidingToggled) && !expanded)
         syncMascotVisits()
         syncMascotSide()
@@ -1410,6 +1426,7 @@ final class NotchService: ObservableObject {
         mascotTuckWork?.cancel(); mascotTuckWork = nil
         mascotStepsAside = false
         mascotInBar = false
+        DesktopCompanionBridge.shared.onStop()
         commandBarHeight = nil
         if showingCommandBar {
             showingCommandBar = false
@@ -2247,6 +2264,7 @@ final class NotchService: ObservableObject {
         pinned = false
         captureControlsCancel = cancel
         captureControls = options
+        DesktopCompanionBridge.shared.onSuspendedChange(true, .screenCapture)
         // The controls wait compact around the camera, clear of what is being
         // captured, and open while the pointer rests on them.
         captureControlsCollapsed = true
@@ -2411,6 +2429,7 @@ final class NotchService: ObservableObject {
     }
 
     private func missionControlDidRestore() {
+        DesktopCompanionBridge.shared.onSuspendedChange(false, .missionControl)
         if captureControls != nil { updateCaptureControlsClickThrough() }
         else { hover(windowHost?.containsHover(NSEvent.mouseLocation) == true) }
         // A pointer that crossed displays during Mission Control is followed now.
@@ -2424,6 +2443,7 @@ final class NotchService: ObservableObject {
         captureControls?.onSelectionProgressChange = nil
         geometry.compactSideRoom = nil
         captureControls = nil
+        DesktopCompanionBridge.shared.onSuspendedChange(false, .screenCapture)
         captureControlsCollapsed = false
         captureSelectionInProgress = false
         captureControlsSubscription = nil
@@ -5670,6 +5690,7 @@ extension NotchService {
         let saw = mascotSawKeepAwake
         // Noted first: the reaction refreshes the island, which looks again.
         mascotSawKeepAwake = active
+        DesktopCompanionBridge.shared.onMoodChange(mascotRestingMood)
         // The value it starts with is no news.
         guard let saw, saw != active, NotchMascotSupport.isEnabled() else { return }
         objectWillChange.send()
