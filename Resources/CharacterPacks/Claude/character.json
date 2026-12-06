@@ -1,0 +1,5013 @@
+{
+  "schemaVersion": 1,
+  "id": "claude",
+  "name": "Claude",
+  "description": "Warm orange pixel-art desktop companion",
+  "version": "1.0.0",
+  "artStyle": "pixel",
+  "canvasSize": [
+    128,
+    140
+  ],
+  "pixelGridSize": 4,
+  "supportedSizes": [
+    "small",
+    "medium",
+    "large"
+  ],
+  "capabilities": {
+    "locomotion": [
+      "walk",
+      "hop",
+      "jump",
+      "slide",
+      "peek"
+    ],
+    "expressions": [
+      "neutral",
+      "blinking",
+      "happy",
+      "excited",
+      "curious",
+      "surprised",
+      "confused",
+      "focused",
+      "determined",
+      "playful",
+      "affectionate",
+      "bored",
+      "tired",
+      "sleepy",
+      "winking",
+      "lookingLeft",
+      "lookingRight",
+      "lookingUp",
+      "lookingDown"
+    ],
+    "gazeLimits": {
+      "maxX": 4.0,
+      "maxY": 3.0
+    },
+    "supportsAccessories": true,
+    "supportsSteppedAnimation": true
+  },
+  "traits": {
+    "energy": 0.6,
+    "curiosity": 0.8,
+    "affection": 0.65,
+    "playfulness": 0.7,
+    "independence": 0.75,
+    "sociability": 0.6,
+    "patience": 0.7,
+    "restfulness": 0.6
+  },
+  "rig": {
+    "id": "root",
+    "pivot": [
+      64,
+      103
+    ],
+    "art": "",
+    "children": [
+      {
+        "id": "legL",
+        "pivot": [
+          48,
+          92
+        ],
+        "art": "<rect x=\"40\" y=\"88\" width=\"12\" height=\"16\" rx=\"0\" fill=\"#af503d\"/><rect x=\"44\" y=\"88\" width=\"8\" height=\"16\" rx=\"0\" fill=\"#e67f55\"/>",
+        "children": []
+      },
+      {
+        "id": "legR",
+        "pivot": [
+          80,
+          92
+        ],
+        "art": "<rect x=\"76\" y=\"88\" width=\"12\" height=\"16\" rx=\"0\" fill=\"#af503d\"/><rect x=\"80\" y=\"88\" width=\"8\" height=\"16\" rx=\"0\" fill=\"#e67f55\"/>",
+        "children": []
+      },
+      {
+        "id": "armL",
+        "pivot": [
+          32,
+          72
+        ],
+        "art": "<path d=\"M32 68 H20 V72 H16 V84 H36 V76 H32Z\" fill=\"#e67f55\"/><rect x=\"16\" y=\"80\" width=\"20\" height=\"4\" rx=\"0\" fill=\"#af503d\"/>",
+        "children": []
+      },
+      {
+        "id": "armR",
+        "pivot": [
+          96,
+          72
+        ],
+        "art": "<path d=\"M96 68 H108 V72 H112 V84 H92 V76 H96Z\" fill=\"#e67f55\"/><rect x=\"92\" y=\"80\" width=\"20\" height=\"4\" rx=\"0\" fill=\"#af503d\"/>",
+        "children": []
+      },
+      {
+        "id": "body",
+        "pivot": [
+          64,
+          96
+        ],
+        "art": "<path d=\"M40 44 H88 V48 H96 V56 H100 V88 H92 V96 H36 V88 H28 V56 H32 V48 H40Z\" fill=\"#e67f55\"/><path d=\"M32 56 H40 V88 H48 V96 H36 V88 H28 V56Z\" fill=\"#af503d\"/><rect x=\"40\" y=\"44\" width=\"48\" height=\"4\" rx=\"0\" fill=\"#f5a477\"/>",
+        "children": [
+          {
+            "id": "eyes",
+            "pivot": [
+              64,
+              64
+            ],
+            "art": "<rect x=\"44\" y=\"60\" width=\"8\" height=\"12\" rx=\"0\" fill=\"#29292e\"/><rect x=\"76\" y=\"60\" width=\"8\" height=\"12\" rx=\"0\" fill=\"#29292e\"/>",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "anchors": {
+    "ground": [
+      64,
+      106
+    ],
+    "grab": [
+      64,
+      60
+    ],
+    "home": [
+      64,
+      80
+    ],
+    "head": [
+      64,
+      44
+    ],
+    "handL": [
+      24,
+      80
+    ],
+    "handR": [
+      104,
+      80
+    ]
+  },
+  "expressions": {
+    "neutral": {
+      "eyeArt": "<rect x=\"44\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    },
+    "blinking": {
+      "eyeArt": "<rect x=\"44\" y=\"68\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"76\" y=\"68\" width=\"8\" height=\"4\" fill=\"#29292e\"/>",
+      "allowsBlink": false
+    },
+    "happy": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"40\" y=\"68\" width=\"4\" height=\"4\" fill=\"#29292e\"/><rect x=\"52\" y=\"68\" width=\"4\" height=\"4\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"72\" y=\"68\" width=\"4\" height=\"4\" fill=\"#29292e\"/><rect x=\"84\" y=\"68\" width=\"4\" height=\"4\" fill=\"#29292e\"/>",
+      "allowsBlink": false
+    },
+    "excited": {
+      "eyeArt": "<rect x=\"44\" y=\"56\" width=\"8\" height=\"16\" fill=\"#29292e\"/><rect x=\"76\" y=\"56\" width=\"8\" height=\"16\" fill=\"#29292e\"/><rect x=\"44\" y=\"56\" width=\"4\" height=\"4\" fill=\"#f5f1e8\"/><rect x=\"76\" y=\"56\" width=\"4\" height=\"4\" fill=\"#f5f1e8\"/>",
+      "allowsBlink": false
+    },
+    "curious": {
+      "eyeArt": "<rect x=\"44\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"56\" width=\"8\" height=\"16\" fill=\"#29292e\"/>",
+      "tiltDegrees": -4.0,
+      "allowsBlink": true
+    },
+    "surprised": {
+      "eyeArt": "<rect x=\"40\" y=\"56\" width=\"12\" height=\"16\" fill=\"#29292e\"/><rect x=\"76\" y=\"56\" width=\"12\" height=\"16\" fill=\"#29292e\"/>",
+      "allowsBlink": false
+    },
+    "confused": {
+      "eyeArt": "<rect x=\"44\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"8\" fill=\"#29292e\"/>",
+      "tiltDegrees": 7.0,
+      "allowsBlink": false
+    },
+    "focused": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"8\" height=\"8\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"8\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    },
+    "determined": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"12\" height=\"8\" fill=\"#29292e\"/><rect x=\"72\" y=\"64\" width=\"12\" height=\"8\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    },
+    "playful": {
+      "eyeArt": "<rect x=\"44\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/>",
+      "tiltDegrees": -5.0,
+      "allowsBlink": false
+    },
+    "affectionate": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/>",
+      "allowsBlink": false
+    },
+    "bored": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/>",
+      "allowsBlink": false
+    },
+    "tired": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"8\" height=\"8\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"8\" fill=\"#29292e\"/>",
+      "tiltDegrees": 3.0,
+      "allowsBlink": false
+    },
+    "sleepy": {
+      "eyeArt": "<rect x=\"44\" y=\"68\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"76\" y=\"68\" width=\"8\" height=\"4\" fill=\"#29292e\"/>",
+      "tiltDegrees": 4.0,
+      "allowsBlink": false
+    },
+    "winking": {
+      "eyeArt": "<rect x=\"44\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"4\" fill=\"#29292e\"/>",
+      "tiltDegrees": -4.0,
+      "allowsBlink": false
+    },
+    "lookingLeft": {
+      "eyeArt": "<rect x=\"40\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"72\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    },
+    "lookingRight": {
+      "eyeArt": "<rect x=\"48\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"80\" y=\"60\" width=\"8\" height=\"12\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    },
+    "lookingUp": {
+      "eyeArt": "<rect x=\"44\" y=\"56\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"56\" width=\"8\" height=\"12\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    },
+    "lookingDown": {
+      "eyeArt": "<rect x=\"44\" y=\"64\" width=\"8\" height=\"12\" fill=\"#29292e\"/><rect x=\"76\" y=\"64\" width=\"8\" height=\"12\" fill=\"#29292e\"/>",
+      "allowsBlink": true
+    }
+  },
+  "clips": [
+    {
+      "id": "idle",
+      "duration": 3.6,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "duration": 0.8,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "greet",
+      "duration": 1.8,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sleep",
+      "duration": 3.6,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_cap": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_sleep": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_cap": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_sleep": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              0.35
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_cap": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_sleep": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "yield",
+      "duration": 0.6,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "root": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "investigate",
+      "duration": 2.4,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_window": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_window": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_window": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              8,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_window": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0.3
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_window": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "duration": 1.6,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_notes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_notes": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              0.6
+            ],
+            "root": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_notes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "duration": 2.8,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_video": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_video": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_video": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pet",
+      "duration": 1.65,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.3333333333333333,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.6666666666666666,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_heart": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              0.8
+            ],
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "celebrate",
+      "duration": 1.25,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              -16,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_heart": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "duration": 1.2,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_laptop": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_laptop": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_laptop": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cook",
+      "duration": 1.2,
+      "loop": true,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_chef": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_pan": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armR": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_chef": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_pan": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_chef": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_pan": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "detective",
+      "duration": 2.4,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_magnifier": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "time": 0.3333333333333333,
+          "pose": {
+            "armR": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_magnifier": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.6666666666666666,
+          "pose": {
+            "armR": [
+              0,
+              -12,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_magnifier": [
+              -4,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_magnifier": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "duration": 2.2,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_coffee": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_coffee": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armR": [
+              0,
+              -12,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              0.25,
+              1
+            ],
+            "prop_coffee": [
+              0,
+              -12,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_coffee": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_coffee": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "duration": 0.7,
+      "loop": false,
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.3333333333333333,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.6666666666666666,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "blink",
+      "duration": 0.35,
+      "loop": false,
+      "channel": "expression",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        },
+        {
+          "time": 0.3,
+          "pose": {
+            "eyes": [
+              0,
+              4,
+              0,
+              1,
+              0.35,
+              1
+            ]
+          },
+          "expression": "blinking"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "doubleBlink",
+      "duration": 0.7,
+      "loop": false,
+      "channel": "expression",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        },
+        {
+          "time": 0.2,
+          "pose": {
+            "eyes": [
+              0,
+              4,
+              0,
+              1,
+              0.35,
+              1
+            ]
+          },
+          "expression": "blinking"
+        },
+        {
+          "time": 0.45,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        },
+        {
+          "time": 0.65,
+          "pose": {
+            "eyes": [
+              0,
+              4,
+              0,
+              1,
+              0.35,
+              1
+            ]
+          },
+          "expression": "blinking"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "lookAround",
+      "duration": 1.8,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        },
+        {
+          "time": 0.3,
+          "pose": {
+            "eyes": [
+              -4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "body": [
+              0,
+              0,
+              -3,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "lookingLeft"
+        },
+        {
+          "time": 0.65,
+          "pose": {
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "body": [
+              0,
+              0,
+              3,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "lookingRight"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "duration": 0.8,
+      "loop": true,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "armL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "startWalking",
+      "duration": 0.3,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              2,
+              3,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              -2,
+              -2,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              2,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              2,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "stopWalking",
+      "duration": 0.35,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              2,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              2,
+              -2,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "duration": 0.4,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              -2,
+              0,
+              0.75,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "hop",
+      "duration": 0.65,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.2,
+          "pose": {
+            "root": [
+              0,
+              4,
+              0,
+              1.08,
+              0.9,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "root": [
+              0,
+              -12,
+              0,
+              0.94,
+              1.08,
+              1
+            ],
+            "legL": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.8,
+          "pose": {
+            "root": [
+              0,
+              2,
+              0,
+              1.06,
+              0.94,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jump",
+      "duration": 0.85,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.25,
+          "pose": {
+            "root": [
+              0,
+              6,
+              0,
+              1.1,
+              0.88,
+              1
+            ],
+            "armL": [
+              0,
+              4,
+              10,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              4,
+              -10,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.55,
+          "pose": {
+            "root": [
+              0,
+              -18,
+              0,
+              0.92,
+              1.1,
+              1
+            ],
+            "armL": [
+              0,
+              -10,
+              -24,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -10,
+              24,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.85,
+          "pose": {
+            "root": [
+              0,
+              4,
+              0,
+              1.08,
+              0.92,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "land",
+      "duration": 0.35,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              -6,
+              0,
+              0.95,
+              1.05,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.45,
+          "pose": {
+            "root": [
+              0,
+              4,
+              0,
+              1.08,
+              0.9,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "slide",
+      "duration": 0.55,
+      "loop": false,
+      "channel": "locomotion",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.35,
+          "pose": {
+            "body": [
+              0,
+              2,
+              -10,
+              1.05,
+              0.95,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "peek",
+      "duration": 1.2,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              12,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "curious"
+        },
+        {
+          "time": 0.4,
+          "pose": {
+            "body": [
+              4,
+              0,
+              6,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "curious"
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "body": [
+              4,
+              0,
+              6,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              -4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "curious"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "eyes": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "stretch",
+      "duration": 1.4,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.4,
+          "pose": {
+            "body": [
+              0,
+              -4,
+              0,
+              0.96,
+              1.06,
+              1
+            ],
+            "armL": [
+              0,
+              -12,
+              -32,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -12,
+              32,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 0.75,
+          "pose": {
+            "body": [
+              0,
+              -4,
+              0,
+              0.96,
+              1.06,
+              1
+            ],
+            "armL": [
+              0,
+              -10,
+              -28,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -10,
+              28,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "yawn",
+      "duration": 1.5,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "tired"
+        },
+        {
+          "time": 0.4,
+          "pose": {
+            "body": [
+              0,
+              -2,
+              -4,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              -8,
+              -12,
+              20,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "sleepy"
+        },
+        {
+          "time": 0.8,
+          "pose": {
+            "body": [
+              0,
+              0,
+              -2,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              -4,
+              -8,
+              10,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "tired"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "wake",
+      "duration": 1.2,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              4,
+              0,
+              1,
+              0.94,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "sleepy"
+        },
+        {
+          "time": 0.45,
+          "pose": {
+            "body": [
+              0,
+              -4,
+              0,
+              0.98,
+              1.04,
+              1
+            ],
+            "armL": [
+              0,
+              -8,
+              -20,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -8,
+              20,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "tired"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "happy"
+        }
+      ]
+    },
+    {
+      "id": "pickUp",
+      "duration": 0.5,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "root": [
+              0,
+              -6,
+              0,
+              0.96,
+              1.06,
+              1
+            ],
+            "legL": [
+              0,
+              4,
+              8,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              4,
+              -8,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              -4,
+              0,
+              0.98,
+              1.04,
+              1
+            ],
+            "legL": [
+              0,
+              4,
+              6,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              4,
+              -6,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "drag",
+      "duration": 1.0,
+      "loop": true,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              -4,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              4,
+              8,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              4,
+              -8,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              0,
+              4,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              4,
+              -8,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              4,
+              8,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              -4,
+              1,
+              1,
+              1
+            ],
+            "legL": [
+              0,
+              4,
+              8,
+              1,
+              1,
+              1
+            ],
+            "legR": [
+              0,
+              4,
+              -8,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        }
+      ]
+    },
+    {
+      "id": "drop",
+      "duration": 0.45,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              -4,
+              0,
+              0.96,
+              1.05,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 0.4,
+          "pose": {
+            "root": [
+              0,
+              4,
+              0,
+              1.08,
+              0.9,
+              1
+            ]
+          },
+          "expression": "happy"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "duration": 2.4,
+      "loop": true,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_book": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "focused"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              2,
+              2,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -6,
+              -4,
+              1,
+              1,
+              1
+            ],
+            "prop_book": [
+              0,
+              -2,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "focused"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_book": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "focused"
+        }
+      ]
+    },
+    {
+      "id": "play",
+      "duration": 1.6,
+      "loop": true,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_ball": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "playful"
+        },
+        {
+          "time": 0.35,
+          "pose": {
+            "root": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_ball": [
+              0,
+              -20,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "excited"
+        },
+        {
+          "time": 0.7,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_ball": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "playful"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_ball": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "playful"
+        }
+      ]
+    },
+    {
+      "id": "exercise",
+      "duration": 1.4,
+      "loop": true,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "determined"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              4,
+              0,
+              1.04,
+              0.94,
+              1
+            ],
+            "armL": [
+              0,
+              -12,
+              -30,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              -12,
+              30,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "determined"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "determined"
+        }
+      ]
+    },
+    {
+      "id": "meditate",
+      "duration": 2.8,
+      "loop": true,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              -4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "affectionate"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "root": [
+              0,
+              -8,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              -4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "affectionate"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "root": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armL": [
+              4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              -4,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "affectionate"
+        }
+      ]
+    },
+    {
+      "id": "notice",
+      "duration": 0.6,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_alert": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "curious"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              -4,
+              -4,
+              1,
+              1,
+              1
+            ],
+            "prop_alert": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_alert": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          },
+          "expression": "curious"
+        }
+      ]
+    },
+    {
+      "id": "alert",
+      "duration": 0.9,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_alert": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "surprised"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              -6,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_alert": [
+              0,
+              -4,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "excited"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "prop_alert": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              0
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "hush",
+      "duration": 1.0,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        },
+        {
+          "time": 0.45,
+          "pose": {
+            "body": [
+              0,
+              4,
+              0,
+              1.04,
+              0.94,
+              1
+            ],
+            "armR": [
+              -12,
+              -8,
+              16,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "blinking"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "armR": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    },
+    {
+      "id": "confused",
+      "duration": 1.1,
+      "loop": false,
+      "channel": "body",
+      "interpolation": "stepped",
+      "keys": [
+        {
+          "time": 0.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "confused"
+        },
+        {
+          "time": 0.5,
+          "pose": {
+            "body": [
+              0,
+              0,
+              8,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "confused"
+        },
+        {
+          "time": 1.0,
+          "pose": {
+            "body": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          "expression": "neutral"
+        }
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "prop_heart",
+      "attachTo": "body",
+      "pivot": [
+        64,
+        32
+      ],
+      "zIndex": 25,
+      "art": "<rect x=\"52\" y=\"16\" width=\"8\" height=\"8\" fill=\"#d87980\"/><rect x=\"68\" y=\"16\" width=\"8\" height=\"8\" fill=\"#d87980\"/><rect x=\"48\" y=\"20\" width=\"32\" height=\"8\" fill=\"#d87980\"/><rect x=\"52\" y=\"28\" width=\"24\" height=\"4\" fill=\"#d87980\"/><rect x=\"56\" y=\"32\" width=\"16\" height=\"4\" fill=\"#d87980\"/><rect x=\"60\" y=\"36\" width=\"8\" height=\"4\" fill=\"#d87980\"/>"
+    },
+    {
+      "id": "prop_notes",
+      "attachTo": "root",
+      "pivot": [
+        104,
+        24
+      ],
+      "zIndex": 25,
+      "art": "<rect x=\"96\" y=\"12\" width=\"16\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"96\" y=\"16\" width=\"4\" height=\"16\" fill=\"#8e81b1\"/><rect x=\"108\" y=\"16\" width=\"4\" height=\"12\" fill=\"#8e81b1\"/><rect x=\"92\" y=\"28\" width=\"8\" height=\"8\" fill=\"#8e81b1\"/><rect x=\"104\" y=\"24\" width=\"8\" height=\"8\" fill=\"#8e81b1\"/>"
+    },
+    {
+      "id": "prop_sleep",
+      "attachTo": "root",
+      "pivot": [
+        104,
+        24
+      ],
+      "zIndex": 25,
+      "art": "<rect x=\"88\" y=\"24\" width=\"12\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"92\" y=\"28\" width=\"4\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"88\" y=\"32\" width=\"12\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"104\" y=\"8\" width=\"16\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"112\" y=\"12\" width=\"4\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"108\" y=\"16\" width=\"4\" height=\"4\" fill=\"#8e81b1\"/><rect x=\"104\" y=\"20\" width=\"16\" height=\"4\" fill=\"#8e81b1\"/>"
+    },
+    {
+      "id": "prop_coffee",
+      "attachTo": "armR",
+      "pivot": [
+        104,
+        88
+      ],
+      "zIndex": 22,
+      "art": "<rect x=\"92\" y=\"80\" width=\"16\" height=\"16\" fill=\"#e7d3af\"/><rect x=\"92\" y=\"80\" width=\"16\" height=\"4\" fill=\"#775244\"/><rect x=\"108\" y=\"84\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"112\" y=\"88\" width=\"4\" height=\"4\" fill=\"#29292e\"/><rect x=\"108\" y=\"92\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"96\" y=\"68\" width=\"4\" height=\"8\" fill=\"#a5a29a\"/><rect x=\"104\" y=\"64\" width=\"4\" height=\"8\" fill=\"#a5a29a\"/>"
+    },
+    {
+      "id": "prop_ball",
+      "attachTo": "root",
+      "pivot": [
+        112,
+        96
+      ],
+      "zIndex": 22,
+      "art": "<rect x=\"104\" y=\"88\" width=\"16\" height=\"16\" fill=\"#dcb66e\"/><rect x=\"108\" y=\"84\" width=\"8\" height=\"4\" fill=\"#dcb66e\"/><rect x=\"108\" y=\"104\" width=\"8\" height=\"4\" fill=\"#dcb66e\"/><rect x=\"108\" y=\"92\" width=\"8\" height=\"4\" fill=\"#b78a4d\"/>"
+    },
+    {
+      "id": "prop_window",
+      "attachTo": "root",
+      "pivot": [
+        100,
+        32
+      ],
+      "zIndex": 20,
+      "art": "<rect x=\"84\" y=\"20\" width=\"36\" height=\"28\" fill=\"#c5d7df\"/><rect x=\"84\" y=\"20\" width=\"36\" height=\"8\" fill=\"#29292e\"/><rect x=\"88\" y=\"22\" width=\"4\" height=\"4\" fill=\"#c64d4a\"/><rect x=\"94\" y=\"22\" width=\"4\" height=\"4\" fill=\"#dcb66e\"/>"
+    },
+    {
+      "id": "prop_video",
+      "attachTo": "root",
+      "pivot": [
+        104,
+        32
+      ],
+      "zIndex": 20,
+      "art": "<rect x=\"88\" y=\"20\" width=\"32\" height=\"24\" fill=\"#29292e\"/><rect x=\"92\" y=\"24\" width=\"24\" height=\"16\" fill=\"#657f93\"/><rect x=\"100\" y=\"28\" width=\"4\" height=\"8\" fill=\"#f6f2e9\"/><rect x=\"104\" y=\"30\" width=\"4\" height=\"4\" fill=\"#f6f2e9\"/>"
+    },
+    {
+      "id": "prop_battery",
+      "attachTo": "root",
+      "pivot": [
+        64,
+        16
+      ],
+      "zIndex": 25,
+      "art": "<rect x=\"48\" y=\"12\" width=\"32\" height=\"12\" fill=\"#29292e\"/><rect x=\"52\" y=\"16\" width=\"24\" height=\"4\" fill=\"#1b1c20\"/><rect x=\"80\" y=\"16\" width=\"4\" height=\"4\" fill=\"#b65958\"/><rect x=\"52\" y=\"16\" width=\"8\" height=\"4\" fill=\"#b65958\"/>"
+    },
+    {
+      "id": "prop_web",
+      "attachTo": "root",
+      "pivot": [
+        90,
+        4
+      ],
+      "zIndex": 18,
+      "art": "<rect x=\"88\" y=\"0\" width=\"4\" height=\"68\" fill=\"#aab4bf\"/>"
+    },
+    {
+      "id": "prop_flower",
+      "attachTo": "armR",
+      "pivot": [
+        96,
+        72
+      ],
+      "zIndex": 22,
+      "art": "<rect x=\"92\" y=\"64\" width=\"4\" height=\"20\" fill=\"#638b72\"/><rect x=\"96\" y=\"72\" width=\"8\" height=\"4\" fill=\"#8eac86\"/><rect x=\"88\" y=\"52\" width=\"12\" height=\"12\" fill=\"#d78386\"/><rect x=\"92\" y=\"56\" width=\"4\" height=\"4\" fill=\"#e8bb77\"/>"
+    },
+    {
+      "id": "prop_pan",
+      "attachTo": "armR",
+      "pivot": [
+        104,
+        80
+      ],
+      "zIndex": 22,
+      "art": "<rect x=\"88\" y=\"80\" width=\"16\" height=\"4\" fill=\"#30323a\"/><rect x=\"104\" y=\"76\" width=\"20\" height=\"12\" fill=\"#30323a\"/><rect x=\"108\" y=\"84\" width=\"12\" height=\"4\" fill=\"#1e2026\"/><rect x=\"108\" y=\"64\" width=\"4\" height=\"4\" fill=\"#e8bb77\"/><rect x=\"116\" y=\"56\" width=\"4\" height=\"4\" fill=\"#e8bb77\"/>"
+    },
+    {
+      "id": "prop_chef",
+      "attachTo": "body",
+      "pivot": [
+        64,
+        36
+      ],
+      "zIndex": 24,
+      "art": "<path d=\"M44 48 V36 H36 V24 H44 V16 H56 V20 H72 V16 H84 V24 H92 V36 H84 V48Z\" fill=\"#f5f1e8\"/><rect x=\"44\" y=\"40\" width=\"40\" height=\"8\" fill=\"#d9d5cb\"/>"
+    },
+    {
+      "id": "prop_laptop",
+      "attachTo": "root",
+      "pivot": [
+        88,
+        96
+      ],
+      "zIndex": 23,
+      "art": "<rect x=\"64\" y=\"84\" width=\"48\" height=\"20\" fill=\"#454750\"/><rect x=\"56\" y=\"104\" width=\"60\" height=\"4\" fill=\"#29292e\"/><rect x=\"84\" y=\"92\" width=\"8\" height=\"4\" fill=\"#e7e2d6\"/>"
+    },
+    {
+      "id": "prop_magnifier",
+      "attachTo": "armR",
+      "pivot": [
+        100,
+        68
+      ],
+      "zIndex": 24,
+      "art": "<rect x=\"92\" y=\"52\" width=\"20\" height=\"20\" fill=\"#29292e\"/><rect x=\"96\" y=\"56\" width=\"12\" height=\"12\" fill=\"#c7d9df\"/><rect x=\"88\" y=\"72\" width=\"8\" height=\"4\" fill=\"#29292e\"/><rect x=\"84\" y=\"76\" width=\"8\" height=\"4\" fill=\"#29292e\"/>"
+    },
+    {
+      "id": "prop_alert",
+      "attachTo": "root",
+      "pivot": [
+        108,
+        20
+      ],
+      "zIndex": 25,
+      "art": "<rect x=\"104\" y=\"8\" width=\"8\" height=\"16\" fill=\"#d7a64c\"/><rect x=\"104\" y=\"28\" width=\"8\" height=\"4\" fill=\"#d7a64c\"/>"
+    },
+    {
+      "id": "prop_edge",
+      "attachTo": "root",
+      "pivot": [
+        64,
+        92
+      ],
+      "zIndex": 5,
+      "art": "<rect x=\"12\" y=\"92\" width=\"104\" height=\"4\" fill=\"#9ca6b1\"/>"
+    },
+    {
+      "id": "prop_cap",
+      "attachTo": "body",
+      "pivot": [
+        64,
+        36
+      ],
+      "zIndex": 24,
+      "art": "<path d=\"M36 48 V36 H44 V28 H56 V20 H80 V24 H92 V32 H100 V44 H108 V52 H100 V60 H92 V44 H80 V40 H36Z\" fill=\"#788bb2\"/><rect x=\"36\" y=\"40\" width=\"56\" height=\"8\" fill=\"#f0e9d9\"/><rect x=\"100\" y=\"52\" width=\"12\" height=\"12\" fill=\"#f0e9d9\"/>"
+    },
+    {
+      "id": "prop_pillow",
+      "attachTo": "root",
+      "pivot": [
+        64,
+        108
+      ],
+      "zIndex": 5,
+      "art": "<rect x=\"28\" y=\"104\" width=\"72\" height=\"12\" fill=\"#d5c7b7\"/><rect x=\"32\" y=\"100\" width=\"64\" height=\"4\" fill=\"#e7dcd0\"/>"
+    },
+    {
+      "id": "prop_headphones",
+      "attachTo": "body",
+      "pivot": [
+        64,
+        52
+      ],
+      "zIndex": 24,
+      "art": "<rect x=\"32\" y=\"36\" width=\"64\" height=\"4\" fill=\"#777a88\"/><rect x=\"28\" y=\"40\" width=\"8\" height=\"12\" fill=\"#777a88\"/><rect x=\"92\" y=\"40\" width=\"8\" height=\"12\" fill=\"#777a88\"/><rect x=\"24\" y=\"52\" width=\"12\" height=\"16\" fill=\"#525563\"/><rect x=\"92\" y=\"52\" width=\"12\" height=\"16\" fill=\"#525563\"/>"
+    },
+    {
+      "id": "prop_spark",
+      "attachTo": "root",
+      "pivot": [
+        108,
+        20
+      ],
+      "zIndex": 25,
+      "art": "<rect x=\"108\" y=\"12\" width=\"4\" height=\"16\" fill=\"#d5b160\"/><rect x=\"102\" y=\"18\" width=\"16\" height=\"4\" fill=\"#d5b160\"/>"
+    },
+    {
+      "id": "prop_book",
+      "attachTo": "armR",
+      "pivot": [
+        88,
+        88
+      ],
+      "zIndex": 23,
+      "art": "<rect x=\"76\" y=\"80\" width=\"28\" height=\"16\" fill=\"#6b8ba4\"/><rect x=\"80\" y=\"84\" width=\"10\" height=\"8\" fill=\"#f5f1e8\"/><rect x=\"92\" y=\"84\" width=\"8\" height=\"8\" fill=\"#e7e2d6\"/>"
+    }
+  ],
+  "bindings": {
+    "lowBattery": "sleep",
+    "focus": "code",
+    "explore": "detective",
+    "returnHome": "walk",
+    "emerge": "hop",
+    "charging": "pet"
+  },
+  "eventMappings": {
+    "timerStarted": "code",
+    "timerCompleted": "alert",
+    "calendarEventStarting": "alert",
+    "agentWorking": "code",
+    "agentCompleted": "celebrate",
+    "downloadCompleted": "celebrate",
+    "downloadFailed": "confused",
+    "screenshotTaken": "blink",
+    "micMuted": "hush",
+    "keepAwakeEnabled": "alert",
+    "keepAwakeDisabled": "yawn",
+    "chargingStarted": "pet",
+    "lowBattery": "sleep",
+    "batteryRecovered": "wake",
+    "screenUnlocked": "greet"
+  },
+  "behaviors": [
+    {
+      "identifier": "code",
+      "semanticIntent": "code",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 1.1,
+      "cooldown": 45,
+      "minimumDuration": 4.0,
+      "maximumDuration": 9.0,
+      "activityAction": "code",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "coffee",
+      "semanticIntent": "coffee",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 1.0,
+      "cooldown": 55,
+      "minimumDuration": 3.5,
+      "maximumDuration": 6.5,
+      "activityAction": "coffee",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "cook",
+      "semanticIntent": "cook",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 0.9,
+      "cooldown": 65,
+      "minimumDuration": 4.0,
+      "maximumDuration": 8.0,
+      "activityAction": "cook",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "detective",
+      "semanticIntent": "detective",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 1.0,
+      "cooldown": 50,
+      "minimumDuration": 3.0,
+      "maximumDuration": 6.0,
+      "activityAction": "detective",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "read",
+      "semanticIntent": "read",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 0.95,
+      "cooldown": 50,
+      "minimumDuration": 4.0,
+      "maximumDuration": 8.5,
+      "activityAction": "read",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "playBall",
+      "semanticIntent": "play",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 0.85,
+      "cooldown": 45,
+      "minimumDuration": 3.0,
+      "maximumDuration": 6.0,
+      "activityAction": "play",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "exercise",
+      "semanticIntent": "exercise",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 0.7,
+      "cooldown": 70,
+      "minimumDuration": 3.0,
+      "maximumDuration": 5.5,
+      "activityAction": "exercise",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "meditate",
+      "semanticIntent": "meditate",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 0.65,
+      "cooldown": 80,
+      "minimumDuration": 4.0,
+      "maximumDuration": 8.0,
+      "activityAction": "meditate",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "sleep",
+      "semanticIntent": "sleep",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [],
+      "priority": 2,
+      "weight": 0.9,
+      "cooldown": 90,
+      "minimumDuration": 5.0,
+      "maximumDuration": 12.0,
+      "entryAction": "yawn",
+      "activityAction": "sleep",
+      "exitAction": "wake",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "wander",
+      "semanticIntent": "walk",
+      "eligibilityConditions": [
+        "desktop"
+      ],
+      "requiredCapabilities": [
+        "walk"
+      ],
+      "priority": 2,
+      "weight": 1.5,
+      "cooldown": 18,
+      "minimumDuration": 2.0,
+      "maximumDuration": 5.0,
+      "activityAction": "walk",
+      "interruptionPolicy": "cancel"
+    },
+    {
+      "identifier": "investigateWindow",
+      "semanticIntent": "investigate",
+      "eligibilityConditions": [
+        "desktop",
+        "hasWindow"
+      ],
+      "requiredCapabilities": [],
+      "priority": 3,
+      "weight": 1.3,
+      "cooldown": 35,
+      "minimumDuration": 3.5,
+      "maximumDuration": 6.0,
+      "activityAction": "investigate",
+      "interruptionPolicy": "cancel",
+      "steps": [
+        {
+          "intent": "notice",
+          "duration": 0.6,
+          "requiresTarget": true
+        },
+        {
+          "intent": "walk",
+          "duration": 1.4,
+          "requiresTarget": true
+        },
+        {
+          "intent": "investigate",
+          "duration": 2.4,
+          "requiresTarget": true
+        },
+        {
+          "intent": "settle",
+          "duration": 0.7,
+          "requiresTarget": false
+        }
+      ]
+    }
+  ],
+  "fallbacks": {
+    "exercise": "hop",
+    "meditate": "idle",
+    "read": "idle"
+  },
+  "palettes": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "colorMap": {}
+    },
+    {
+      "id": "amber",
+      "name": "Amber",
+      "colorMap": {
+        "#e67f55": "#e6a345",
+        "#af503d": "#ad6b28",
+        "#f5a477": "#f7c272"
+      }
+    },
+    {
+      "id": "coral",
+      "name": "Coral",
+      "colorMap": {
+        "#e67f55": "#e66a65",
+        "#af503d": "#a83e3b",
+        "#f5a477": "#f59b95"
+      }
+    }
+  ],
+  "transition": {
+    "blendSeconds": 0,
+    "yieldSeconds": 0,
+    "interpolation": "stepped"
+  },
+  "usesBuiltInVectorRig": false
+}

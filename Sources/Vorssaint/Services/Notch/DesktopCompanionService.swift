@@ -16,14 +16,29 @@ final class DesktopCompanionService: ObservableObject {
 
     @Published private(set) var state: DesktopCompanionState = .disabled
     @Published private(set) var presentationOwner: DesktopCompanionPresentationOwner = .none
+    @Published private(set) var presentationState: CompanionPresentationState = .face
     @Published private(set) var look: NotchMascotLook = .standard
     @Published private(set) var mood: NotchMascotMood = .idle
     @Published private(set) var sizePreference: DesktopCompanionSize = .medium
+    @Published private(set) var customSizePoints: CGFloat = DesktopCompanionSize.medium.points
+
+    var effectiveCharacterSize: CGFloat {
+        max(20, min(120, customSizePoints))
+    }
+
+    var effectivePanelExtent: CGFloat {
+        (effectiveCharacterSize * 2.2).rounded(.up)
+    }
     @Published private(set) var speedPreference: DesktopCompanionSpeed = .normal
     @Published private(set) var isEnabled: Bool = false
     @Published private(set) var isRoamingPaused: Bool = false
     @Published private(set) var explicitInteractionMode: Bool = false
     @Published private(set) var mediaState: DesktopCompanionMediaState = .empty
+    @Published private(set) var characterID: String = CharacterRegistry.shared.defaultCharacterID
+    @Published private(set) var paletteID: String = "classic"
+    @Published private(set) var activePack: CharacterPack = CharacterRegistry.shared.pack(
+        id: CharacterRegistry.shared.defaultCharacterID
+    ) ?? CharacterRegistry.builtInMascotPack()
 
     // Preferences
     private var autonomousRoaming: Bool = true
@@ -37,10 +52,30 @@ final class DesktopCompanionService: ObservableObject {
     private var reactToMusic: Bool = true
     private var reactToVideos: Bool = true
     private var showAccessories: Bool = true
+    private var quietMode: Bool = false
+    private var hideInFullscreen: Bool = true
+    private var reduceWhileWorking: Bool = false
+    private var keepAtHome: Bool = false
+    private var reactToSystem: Bool = true
+    private var independentActivities: Bool = true
+    private var cursorInteractions: Bool = true
+    private var compactDesktopEnabled: Bool = false
 
     // Cooperating subsystems
     private var machine = DesktopCompanionMachine()
     private var behaviorEngine = DesktopCompanionBehaviorEngine()
+    private var companionEngine = CompanionBehaviorEngine(
+        pack: CharacterRegistry.shared.pack(id: CharacterRegistry.shared.defaultCharacterID)
+            ?? CharacterRegistry.builtInMascotPack()
+    )
+    private var presentationController = CompanionPresentationController(
+        pack: CharacterRegistry.shared.pack(id: CharacterRegistry.shared.defaultCharacterID)
+            ?? CharacterRegistry.builtInMascotPack()
+    )
+    private var presentationTimer: Timer?
+    private var presentationCompletion: ((CompanionPresentationTransitionOutcome) -> Void)?
+    private var lastLowBatteryReactionAt: TimeInterval = -.infinity
+    private var isLowBatteryActive: Bool = false
     private var world = DesktopCompanionWorldModel()
     private var pointerAvoidance = DesktopCompanionPointerAvoidance()
     private var mediaClassifier = DesktopCompanionMediaClassifier()
@@ -104,6 +139,9 @@ final class DesktopCompanionService: ObservableObject {
         bridge.onMoodChange = { [weak self] mood in
             self?.updateMood(mood)
         }
+        bridge.onSystemReaction = { [weak self] reaction in
+            self?.triggerSystemReaction(reaction)
+        }
         configureWindowTrackerCallbacks()
     }
 
@@ -114,6 +152,11 @@ final class DesktopCompanionService: ObservableObject {
         let enabled = Self.isDesktopCompanionEnabled(in: defaults)
         look = NotchMascotSupport.look()
         sizePreference = Self.desktopSize(in: defaults)
+        if let rawCustom = defaults.object(forKey: DefaultsKey.notchMascotDesktopCustomSize) as? Double, rawCustom > 0 {
+            customSizePoints = max(20, min(120, CGFloat(rawCustom)))
+        } else {
+            customSizePoints = sizePreference.points
+        }
         speedPreference = Self.desktopSpeed(in: defaults)
         mood = NotchService.shared.mascotRestingMood
 
@@ -132,6 +175,33 @@ final class DesktopCompanionService: ObservableObject {
         reactToVideos = defaults.object(forKey: DefaultsKey.notchMascotDesktopReactToVideos) as? Bool ?? true
         showAccessories = defaults.object(forKey: DefaultsKey.notchMascotDesktopShowAccessories) as? Bool ?? true
         isRoamingPaused = defaults.bool(forKey: DefaultsKey.notchMascotDesktopRoamingPaused)
+        quietMode = defaults.bool(forKey: DefaultsKey.notchMascotDesktopQuietMode)
+        hideInFullscreen = defaults.object(forKey: DefaultsKey.notchMascotDesktopHideInFullscreen) as? Bool ?? true
+        reduceWhileWorking = defaults.bool(forKey: DefaultsKey.notchMascotDesktopReduceWhileWorking)
+        keepAtHome = defaults.bool(forKey: DefaultsKey.notchMascotDesktopKeepAtHome)
+        reactToSystem = defaults.object(forKey: DefaultsKey.notchMascotDesktopReactToSystem) as? Bool ?? true
+        independentActivities = defaults.object(forKey: DefaultsKey.notchMascotDesktopIndependentActivities) as? Bool ?? true
+        cursorInteractions = defaults.object(forKey: DefaultsKey.notchMascotDesktopCursorInteractions) as? Bool ?? true
+        compactDesktopEnabled = defaults.bool(forKey: DefaultsKey.notchMascotDesktopCompactEnabled)
+
+        let requestedCharacterID = defaults.string(forKey: DefaultsKey.notchMascotCharacterID)
+            ?? CharacterRegistry.shared.defaultCharacterID
+        let resolvedPack = CharacterRegistry.shared.pack(id: requestedCharacterID)
+            ?? CharacterRegistry.shared.pack(id: CharacterRegistry.shared.defaultCharacterID)
+            ?? CharacterRegistry.builtInMascotPack()
+        if resolvedPack.id != activePack.id {
+            cancelPresentationTransition()
+            actionPlanner.reset()
+            panelHost?.clearEffects()
+            panelHost?.setGrappleWorldAnchor(nil)
+            setExplicitInteractionMode(false)
+            activePack = resolvedPack
+            characterID = resolvedPack.id
+            companionEngine.setPack(resolvedPack, at: clock.now)
+            presentationController.setPack(resolvedPack, at: clock.now)
+            presentationState = presentationController.state
+        }
+        paletteID = defaults.string(forKey: DefaultsKey.notchMascotPaletteID) ?? "classic"
 
         behaviorEngine.configure(personality: personality, frequency: explorationFrequency)
         world.updateDisplays(currentDisplays())
@@ -202,10 +272,33 @@ final class DesktopCompanionService: ObservableObject {
         world.detachWindow()
         windowTracker.setAttachedWindowID(nil)
 
+        if state == .atHome && activePack.supportsMultiModePresentation,
+           let anchor = homeInfo?.anchor {
+            // Departure handoff: settle at safe staging point outside Island in face mode,
+            // expand to full body, then begin exploring.
+            let staging = CGPoint(x: anchor.x, y: anchor.y - max(28, effectiveCharacterSize * 0.85))
+            let settleResult = machine.requestExplore(
+                homeAnchor: staging,
+                display: targetDisplay,
+                characterSize: effectiveCharacterSize,
+                speed: speedPreference,
+                reduceMotion: true
+            )
+            applyCommandResult(settleResult)
+            panelHost?.setPresentationState(.face, clipID: "idle", frameIndex: 0)
+            requestPresentationMode(.body, pendingIntent: .explore, explicit: true) { [weak self] _ in
+                guard let self, self.isEnabled, self.activeSuspensionReasons.isEmpty else { return }
+                let dest = self.pickNonPingPongDestination(on: targetDisplay, homeAnchor: homeInfo?.anchor)
+                self.moveCompanion(to: dest, action: .float, on: targetDisplay, priority: .userCommand)
+            }
+            publishState()
+            return
+        }
+
         let result = machine.requestExplore(
             homeAnchor: homeInfo?.anchor,
             display: targetDisplay,
-            characterSize: sizePreference.points,
+            characterSize: effectiveCharacterSize,
             speed: speedPreference,
             reduceMotion: reduceMotionEnabled
         )
@@ -225,14 +318,51 @@ final class DesktopCompanionService: ObservableObject {
         world.detachWindow()
         windowTracker.setAttachedWindowID(nil)
         panelHost?.clearEffects()
+        panelHost?.setGrappleWorldAnchor(nil)
 
         let displays = currentDisplays()
         let homeInfo = resolveHomeInfo(in: displays)
+
+        if activePack.supportsMultiModePresentation && presentationController.state != .face {
+            let targetDisplay = homeInfo?.display ?? DesktopCompanionEnvironment.resolveDisplay(
+                preferredID: machine.activeDisplayID, in: displays)
+            let staging = homeInfo.map {
+                CGPoint(x: $0.anchor.x, y: $0.anchor.y - max(28, effectiveCharacterSize * 0.85))
+            }
+            let collapseAndDock = { [weak self] in
+                guard let self else { return }
+                self.requestPresentationMode(.face, explicit: true) { [weak self] _ in
+                    guard let self else { return }
+                    let result = self.machine.requestReturnHome(
+                        visiblePosition: self.panelHost?.currentVisibleCenter ?? self.machine.currentPosition,
+                        homeAnchor: homeInfo?.anchor,
+                        targetDisplayID: homeInfo?.display.id ?? self.machine.activeDisplayID,
+                        characterSize: self.effectiveCharacterSize,
+                        speed: self.speedPreference,
+                        reduceMotion: self.reduceMotionEnabled
+                    )
+                    self.applyCommandResult(result)
+                    self.publishState()
+                }
+            }
+            if let staging, let targetDisplay,
+               let current = panelHost?.currentVisibleCenter ?? machine.currentPosition,
+               hypot(current.x - staging.x, current.y - staging.y) > 12 {
+                moveCompanion(to: staging, action: .returnHome, on: targetDisplay, priority: .userCommand)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                    collapseAndDock()
+                }
+            } else {
+                collapseAndDock()
+            }
+            return
+        }
+
         let result = machine.requestReturnHome(
             visiblePosition: panelHost?.currentVisibleCenter ?? machine.currentPosition,
             homeAnchor: homeInfo?.anchor,
             targetDisplayID: homeInfo?.display.id ?? machine.activeDisplayID,
-            characterSize: sizePreference.points,
+            characterSize: effectiveCharacterSize,
             speed: speedPreference,
             reduceMotion: reduceMotionEnabled
         )
@@ -260,6 +390,7 @@ final class DesktopCompanionService: ObservableObject {
     func setExplicitInteractionMode(_ enabled: Bool) {
         explicitInteractionMode = enabled
         panelHost?.setExplicitInteractionMode(enabled)
+        syncPointerSamplingState()
     }
 
     func playAction(_ action: DesktopCompanionPlayableAction) {
@@ -274,7 +405,7 @@ final class DesktopCompanionService: ObservableObject {
             visiblePosition: panelHost?.currentVisibleCenter ?? machine.currentPosition,
             homeAnchor: homeInfo?.anchor,
             display: targetDisplay,
-            characterSize: sizePreference.points,
+            characterSize: effectiveCharacterSize,
             speed: speedPreference,
             reduceMotion: reduceMotionEnabled
         )
@@ -311,6 +442,13 @@ final class DesktopCompanionService: ObservableObject {
             stopPointerSampling()
             windowTracker.stop()
             actionPlanner.reset()
+            cancelPresentationTransition()
+            presentationController.preemptForSafety(
+                resetToFace: reason == .screenLocked || reason == .systemSleeping,
+                at: clock.now
+            )
+            presentationState = presentationController.state
+            setExplicitInteractionMode(false)
             let result = machine.suspend(
                 reason: reason,
                 visiblePosition: panelHost?.currentVisibleCenter ?? machine.currentPosition
@@ -320,7 +458,7 @@ final class DesktopCompanionService: ObservableObject {
         } else {
             activeSuspensionReasons.remove(reason)
             guard activeSuspensionReasons.isEmpty else { return }
-            let result = machine.resume(displays: currentDisplays(), characterSize: sizePreference.points)
+            let result = machine.resume(displays: currentDisplays(), characterSize: effectiveCharacterSize)
             applyCommandResult(result)
             startSubsystemsIfActive()
             publishState()
@@ -332,7 +470,7 @@ final class DesktopCompanionService: ObservableObject {
         let displays = currentDisplays()
         world.updateDisplays(displays)
         let result = machine.displayConfigurationChanged(
-            displays: displays, characterSize: sizePreference.points)
+            displays: displays, characterSize: effectiveCharacterSize)
         applyCommandResult(result)
         publishState()
     }
@@ -390,6 +528,40 @@ final class DesktopCompanionService: ObservableObject {
         let displays = currentDisplays()
         world.updateDisplays(displays)
         world.updateUserIdleDuration(currentSystemIdleSeconds())
+
+        // Compact desktop presentation check (off by default)
+        if case .restingOnDesktop = state, activePack.supportsMultiModePresentation {
+            let isIncompatible = explicitInteractionMode || mediaState.hasActivePlayback
+            presentationController.updateQuietRestTracking(
+                at: now,
+                isStationaryAtSafeAnchor: true,
+                isIncompatibleActivity: isIncompatible
+            )
+            if presentationController.isEligibleForCompactDesktopCollapse(
+                at: now,
+                compactDesktopEnabled: compactDesktopEnabled,
+                isStationaryAtSafeAnchor: true,
+                isIncompatibleActivity: isIncompatible
+            ) {
+                requestPresentationMode(.face, explicit: false)
+                scheduleNextBehaviorEvaluation()
+                return
+            }
+            if !isIncompatible && !presentationController.state.isTransitioning {
+                if presentationController.state == .body,
+                   presentationController.canCollapseAutonomously(at: now, explicit: false),
+                   Double.random(in: 0...1, using: &rng) < 0.22 {
+                    requestPresentationMode(.face, explicit: false)
+                    scheduleNextBehaviorEvaluation()
+                    return
+                } else if presentationController.state == .face,
+                          Double.random(in: 0...1, using: &rng) < 0.35 {
+                    requestPresentationMode(.body, explicit: false)
+                    scheduleNextBehaviorEvaluation()
+                    return
+                }
+            }
+        }
 
         // Check multi-display migration first (Stage 2C).
         if let targetDisplay = world.evaluateDisplayMigration(
@@ -455,7 +627,7 @@ final class DesktopCompanionService: ObservableObject {
             moveCompanion(to: dest, action: .float, on: activeDisplay, priority: .autonomousExploration)
 
         case .exploreEdge:
-            let bounds = activeDisplay.safeCenterBounds(characterSize: sizePreference.points)
+            let bounds = activeDisplay.safeCenterBounds(characterSize: effectiveCharacterSize)
             let edgeX = Bool.random(using: &rng) ? bounds.minX + 12 : bounds.maxX - 12
             let edgeY = CGFloat.random(in: bounds.minY...bounds.maxY, using: &rng)
             moveCompanion(to: CGPoint(x: edgeX, y: edgeY), action: .glide, on: activeDisplay, priority: .autonomousExploration)
@@ -463,7 +635,7 @@ final class DesktopCompanionService: ObservableObject {
         case .floatToPointOfInterest:
             if let win = world.eligibleWindows.first(where: { !world.hasRecentlyVisitedWindow($0.windowID, at: now) }),
                let landing = DesktopCompanionWorldModel.landingPoint(
-                   on: win, in: displays, characterSize: sizePreference.points,
+                   on: win, in: displays, characterSize: effectiveCharacterSize,
                    randomRatio: Double.random(in: 0.36...0.82, using: &rng)) {
                 world.markWindowVisited(win.windowID, at: now)
                 if restOnWindowEdges {
@@ -480,14 +652,14 @@ final class DesktopCompanionService: ObservableObject {
             let current = panelHost?.currentVisibleCenter ?? machine.currentPosition ?? CGPoint(x: activeDisplay.visibleFrame.midX, y: activeDisplay.visibleFrame.midY)
             let dx = CGFloat.random(in: -90...90, using: &rng)
             let dy = CGFloat.random(in: -50...50, using: &rng)
-            let dest = activeDisplay.clampCenter(CGPoint(x: current.x + dx, y: current.y + dy), characterSize: sizePreference.points)
+            let dest = activeDisplay.clampCenter(CGPoint(x: current.x + dx, y: current.y + dy), characterSize: effectiveCharacterSize)
             moveCompanion(to: dest, action: .hop, on: activeDisplay, priority: .autonomousExploration)
 
         case .rollOrWobble:
             if look.shape == .ball || look.shape == .egg {
                 let current = panelHost?.currentVisibleCenter ?? machine.currentPosition ?? CGPoint(x: activeDisplay.visibleFrame.midX, y: activeDisplay.visibleFrame.midY)
                 let dx = CGFloat.random(in: -80...80, using: &rng)
-                let dest = activeDisplay.clampCenter(CGPoint(x: current.x + dx, y: current.y), characterSize: sizePreference.points)
+                let dest = activeDisplay.clampCenter(CGPoint(x: current.x + dx, y: current.y), characterSize: effectiveCharacterSize)
                 moveCompanion(to: dest, action: .roll, on: activeDisplay, priority: .autonomousExploration)
             } else {
                 panelHost?.playGesture(.wobble, reduceMotion: reduceMotionEnabled)
@@ -540,7 +712,7 @@ final class DesktopCompanionService: ObservableObject {
                 on: display,
                 from: panelHost?.currentVisibleCenter ?? machine.currentPosition,
                 avoiding: homeAnchor,
-                characterSize: sizePreference.points,
+                characterSize: effectiveCharacterSize,
                 randomX: Double.random(in: 0...1, using: &rng),
                 randomY: Double.random(in: 0...1, using: &rng)
             )
@@ -552,7 +724,7 @@ final class DesktopCompanionService: ObservableObject {
             on: display,
             from: panelHost?.currentVisibleCenter ?? machine.currentPosition,
             avoiding: homeAnchor,
-            characterSize: sizePreference.points
+            characterSize: effectiveCharacterSize
         )
     }
 
@@ -561,6 +733,14 @@ final class DesktopCompanionService: ObservableObject {
                                on display: DesktopCompanionDisplay,
                                priority: DesktopCompanionActionPriority,
                                allowInterrupt: Bool = false) {
+        if action != .returnHome && activePack.supportsMultiModePresentation
+            && presentationController.state == .face && state.isOnDesktopOrInFlight {
+            requestPresentationMode(.body, pendingIntent: .walk, explicit: false) { [weak self] outcome in
+                guard let self, outcome.completed, self.isEnabled, self.activeSuspensionReasons.isEmpty else { return }
+                self.moveCompanion(to: destination, action: action, on: display, priority: priority, allowInterrupt: allowInterrupt)
+            }
+            return
+        }
         let now = clock.now
         let planned = DesktopCompanionPlannedAction(
             priority: priority,
@@ -585,7 +765,7 @@ final class DesktopCompanionService: ObservableObject {
             on: display,
             visiblePosition: panelHost?.currentVisibleCenter ?? machine.currentPosition,
             homeAnchor: homeInfo?.anchor,
-            characterSize: sizePreference.points,
+            characterSize: effectiveCharacterSize,
             speed: speedPreference,
             reduceMotion: reduceMotionEnabled,
             allowInterrupt: allowInterrupt
@@ -629,7 +809,7 @@ final class DesktopCompanionService: ObservableObject {
         ) else { return }
         guard !world.hasRecentlyVisitedWindow(window.windowID, at: now) else { return }
         guard let landing = DesktopCompanionWorldModel.landingPoint(
-            on: window, in: displays, characterSize: sizePreference.points) else { return }
+            on: window, in: displays, characterSize: effectiveCharacterSize) else { return }
 
         world.markWindowVisited(window.windowID, at: now)
         if restOnWindowEdges {
@@ -646,7 +826,7 @@ final class DesktopCompanionService: ObservableObject {
 
     private func handleAttachedWindowChanged(_ updated: DesktopCompanionWindowInfo?) {
         guard isEnabled, activeSuspensionReasons.isEmpty else { return }
-        if let reconciled = world.reconcileAttachment(with: updated, characterSize: sizePreference.points) {
+        if let reconciled = world.reconcileAttachment(with: updated, characterSize: effectiveCharacterSize) {
             if case .restingOnDesktop = state {
                 moveCompanion(to: reconciled.center, action: .glide, on: reconciled.display,
                               priority: .contextualReaction, allowInterrupt: false)
@@ -666,10 +846,10 @@ final class DesktopCompanionService: ObservableObject {
             return
         }
         let dest = DesktopCompanionEnvironment.safeDestination(
-            on: targetDisplay, from: nil, avoiding: nil, characterSize: sizePreference.points)
+            on: targetDisplay, from: nil, avoiding: nil, characterSize: effectiveCharacterSize)
         let route = DesktopCompanionWorldModel.planCrossDisplayRoute(
             from: start, source: sourceDisplay, to: dest, target: targetDisplay,
-            characterSize: sizePreference.points)
+            characterSize: effectiveCharacterSize)
 
         world.detachWindow()
         windowTracker.setAttachedWindowID(nil)
@@ -683,9 +863,16 @@ final class DesktopCompanionService: ObservableObject {
             // Gracefully step onto target display's entry edge, then float to destination.
             let host = ensurePanelHost()
             host.showSettled(
-                at: entryPoint, look: look, mood: mood,
-                characterSize: sizePreference.points, panelExtent: sizePreference.panelExtent,
-                backingScale: targetDisplay.backingScale, reduceMotion: reduceMotionEnabled
+                at: entryPoint,
+                pack: activePack,
+                paletteID: paletteID,
+                look: look,
+                mood: mood,
+                characterSize: effectiveCharacterSize,
+                panelExtent: effectivePanelExtent,
+                backingScale: targetDisplay.backingScale,
+                facing: entryPoint.x <= destination.x ? .right : .left,
+                reduceMotion: reduceMotionEnabled
             )
             world.updateCompanionPosition(entryPoint, displayID: targetDisplay.id)
             moveCompanion(to: destination, action: .float, on: targetDisplay, priority: .autonomousExploration, allowInterrupt: true)
@@ -731,11 +918,16 @@ final class DesktopCompanionService: ObservableObject {
             preferredID: machine.activeDisplayID, in: displays) else {
             return
         }
-        let config = DesktopCompanionPointerAvoidanceConfig(characterSize: sizePreference.points)
+        if cursorInteractions {
+            let dx = max(-1, min(1, (pointer.x - center.x) / 140.0))
+            let dy = max(-1, min(1, (center.y - pointer.y) / 140.0))
+            panelHost?.setNormalizedGaze(CGPoint(x: dx, y: dy))
+        }
+        let config = DesktopCompanionPointerAvoidanceConfig(characterSize: effectiveCharacterSize)
         let decision = pointerAvoidance.evaluate(
             pointer: pointer,
             companionCenter: center,
-            characterSize: sizePreference.points,
+            characterSize: effectiveCharacterSize,
             display: display,
             avoidingWindows: world.eligibleWindows.map(\.frame),
             config: config,
@@ -873,10 +1065,12 @@ final class DesktopCompanionService: ObservableObject {
             host.startMotion(
                 spec,
                 generation: generation,
+                pack: activePack,
+                paletteID: paletteID,
                 look: look,
                 mood: mood,
-                characterSize: sizePreference.points,
-                panelExtent: sizePreference.panelExtent,
+                characterSize: effectiveCharacterSize,
+                panelExtent: effectivePanelExtent,
                 backingScale: scale,
                 reduceMotion: reduceMotionEnabled
             ) { [weak self] completedGen, finalPos in
@@ -895,13 +1089,17 @@ final class DesktopCompanionService: ObservableObject {
             let scale = displays.first(where: { $0.id == displayID })?.backingScale
                 ?? NSScreen.main?.backingScaleFactor ?? 2
             let host = ensurePanelHost()
+            let facing: CompanionFacingDirection = (position.x < (world.displays.first(where: { $0.id == displayID })?.visibleFrame.midX ?? position.x)) ? .right : .left
             host.showSettled(
                 at: position,
+                pack: activePack,
+                paletteID: paletteID,
                 look: look,
                 mood: mood,
-                characterSize: sizePreference.points,
-                panelExtent: sizePreference.panelExtent,
+                characterSize: effectiveCharacterSize,
+                panelExtent: effectivePanelExtent,
                 backingScale: scale,
+                facing: facing,
                 reduceMotion: reduceMotionEnabled
             )
             world.updateCompanionPosition(position, displayID: displayID)
@@ -928,6 +1126,31 @@ final class DesktopCompanionService: ObservableObject {
         if let panelHost { return panelHost }
         let host = DesktopCompanionPanelHost()
         host.setExplicitInteractionMode(explicitInteractionMode)
+        host.onDragBegan = { [weak self] _ in
+            guard let self else { return }
+            self.handleCompanionEvent(.grabStarted)
+        }
+        host.onDragMoved = { [weak self] center in
+            guard let self else { return }
+            self.world.updateCompanionPosition(center, displayID: self.machine.activeDisplayID)
+        }
+        host.onDragEnded = { [weak self] finalCenter in
+            guard let self else { return }
+            self.world.detachWindow()
+            self.windowTracker.setAttachedWindowID(nil)
+            let displayID = self.machine.activeDisplayID ?? self.currentDisplays().first?.id ?? CGMainDisplayID()
+            self.world.updateCompanionPosition(finalCenter, displayID: displayID)
+            self.handleCompanionEvent(.grabEnded)
+        }
+        host.onClicked = { [weak self] in
+            guard let self, self.explicitInteractionMode else { return }
+            if self.activePack.supportsMultiModePresentation {
+                let nextMode: CompanionPresentationMode = self.presentationController.state == .face ? .body : .face
+                self.requestPresentationMode(nextMode, explicit: true)
+            } else {
+                self.playCharacterIntent(.greet, expression: .happy)
+            }
+        }
         panelHost = host
         return host
     }
@@ -944,14 +1167,14 @@ final class DesktopCompanionService: ObservableObject {
             displays.first(where: { $0.id == id })?.backingScale
         } ?? NSScreen.main?.backingScaleFactor ?? 2
         host.configure(
+            pack: activePack,
+            paletteID: paletteID,
             look: look,
             mood: mood,
-            characterSize: sizePreference.points,
-            panelExtent: sizePreference.panelExtent,
+            characterSize: effectiveCharacterSize,
+            panelExtent: effectivePanelExtent,
             backingScale: scale,
-            reduceMotion: reduceMotionEnabled,
-            idles: !state.isOnDesktopOrInFlight || presentationOwner == .desktop,
-            animated: true
+            reduceMotion: reduceMotionEnabled
         )
     }
 
@@ -1068,6 +1291,208 @@ final class DesktopCompanionService: ObservableObject {
             entry.center.removeObserver(entry.token)
         }
         observers.removeAll()
+    }
+
+    // MARK: - Character Engine Event & Preview Integration
+
+    func triggerSystemReaction(_ reaction: NotchMascotReaction) {
+        let event: CompanionEvent
+        switch reaction {
+        case .celebrate: event = .agentCompleted
+        case .love: event = .chargingStarted
+        case .surprised: event = .timerCompleted
+        case .flash: event = .screenshotTaken
+        case .confused: event = .downloadFailed
+        case .wakeUp: event = .screenUnlocked
+        case .yawn: event = .lowBattery
+        case .perk: event = .keepAwakeEnabled
+        case .bounce: event = .calendarEventStarting
+        case .hush: event = .micMuted
+        case .ready: event = .timerStarted
+        case .groove: event = .mediaChanged(.music)
+        }
+        handleCompanionEvent(event)
+    }
+
+    func handleCompanionEvent(_ event: CompanionEvent) {
+        let now = clock.now
+        if case .lowBattery = event {
+            guard !isLowBatteryActive, now - lastLowBatteryReactionAt >= 120 else { return }
+            isLowBatteryActive = true
+            lastLowBatteryReactionAt = now
+        } else if case .chargingStarted = event {
+            isLowBatteryActive = false
+        } else if case .batteryRecovered = event {
+            isLowBatteryActive = false
+        }
+
+        let ctx = buildCompanionContext()
+        let decision = companionEngine.update(at: now, context: ctx, events: [event])
+        guard !decision.hidden else { return }
+
+        if state == .atHome || presentationController.state == .face {
+            // In compact face mode, minor events express via face without forcing full-body expansion
+            panelHost?.setExpression(decision.expression)
+            return
+        }
+        guard state.isOnDesktopOrInFlight else { return }
+        executeCharacterClip(decision.clipID, intent: decision.intent, expression: decision.expression)
+    }
+
+    func playCharacterIntent(_ intent: CompanionIntent, expression: CompanionExpression? = nil) {
+        let clipID = activePack.resolveIntentName(for: intent)
+        executeCharacterClip(clipID, intent: intent, expression: expression)
+    }
+
+    func playCharacterClip(_ clipID: String, expression: CompanionExpression? = nil) {
+        executeCharacterClip(clipID, intent: nil, expression: expression)
+    }
+
+    private func executeCharacterClip(_ clipID: String, intent: CompanionIntent?, expression: CompanionExpression?) {
+        if let intent, activePack.supportsMultiModePresentation,
+           presentationController.requiresBodyMode(for: intent),
+           presentationController.state == .face,
+           state.isOnDesktopOrInFlight {
+            requestPresentationMode(.body, pendingIntent: intent, pendingClipID: clipID, explicit: false) { [weak self] outcome in
+                guard let self, outcome.completed else { return }
+                self.performDesktopClip(clipID, intent: intent, expression: expression)
+            }
+            return
+        }
+        performDesktopClip(clipID, intent: intent, expression: expression)
+    }
+
+    private func performDesktopClip(_ clipID: String, intent: CompanionIntent?, expression: CompanionExpression?) {
+        if intent == .grapple {
+            let displays = currentDisplays()
+            if let win = world.eligibleWindows.first,
+               let landing = DesktopCompanionWorldModel.landingPoint(
+                   on: win, in: displays, characterSize: effectiveCharacterSize, randomRatio: 0.75) {
+                panelHost?.setGrappleWorldAnchor(landing.point)
+                panelHost?.playClip(clipID, expression: expression ?? .determined)
+                moveCompanion(to: landing.point, action: .glide, on: landing.display, priority: .autonomousExploration)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in
+                    self?.panelHost?.setGrappleWorldAnchor(nil)
+                }
+                return
+            }
+            // Fallback if no valid grapple anchor exists
+            panelHost?.playIntent(.walk, expression: expression)
+            return
+        }
+
+        if intent == .perch, let win = world.eligibleWindows.first {
+            let displays = currentDisplays()
+            if let landing = DesktopCompanionWorldModel.landingPoint(
+                on: win, in: displays, characterSize: effectiveCharacterSize, randomRatio: 0.85) {
+                world.attach(to: landing.attachment)
+                windowTracker.setAttachedWindowID(win.windowID)
+                moveCompanion(to: landing.point, action: .glide, on: landing.display, priority: .autonomousExploration)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                    self?.panelHost?.playClip(clipID, expression: expression ?? .focused)
+                }
+                return
+            }
+        }
+
+        panelHost?.playClip(clipID, expression: expression)
+    }
+
+    func requestPresentationMode(_ target: CompanionPresentationMode,
+                                 pendingIntent: CompanionIntent? = nil,
+                                 pendingClipID: String? = nil,
+                                 explicit: Bool = false,
+                                 completion: ((CompanionPresentationTransitionOutcome) -> Void)? = nil) {
+        let outcome = presentationController.requestMode(
+            target,
+            at: clock.now,
+            reducedMotion: reduceMotionEnabled,
+            pendingIntent: pendingIntent,
+            pendingClipID: pendingClipID,
+            explicit: explicit
+        )
+        presentationState = presentationController.state
+        panelHost?.setPresentationState(
+            presentationController.state,
+            clipID: presentationController.currentClipID,
+            frameIndex: presentationController.currentFrameIndex
+        )
+        if outcome.completed {
+            completion?(outcome)
+            return
+        }
+        presentationCompletion = completion
+        startPresentationTimer()
+    }
+
+    private func startPresentationTimer() {
+        guard presentationTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+            self?.stepPresentationTransition()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        presentationTimer = timer
+    }
+
+    private func stepPresentationTransition() {
+        guard presentationController.state.isTransitioning else {
+            cancelPresentationTransition()
+            return
+        }
+        if let outcome = presentationController.advance(dtSeconds: 1.0 / 60.0, at: clock.now), outcome.completed {
+            presentationTimer?.invalidate()
+            presentationTimer = nil
+            presentationState = presentationController.state
+            panelHost?.setPresentationState(presentationController.state, clipID: nil, frameIndex: nil)
+            let cb = presentationCompletion
+            presentationCompletion = nil
+            cb?(outcome)
+        } else {
+            presentationState = presentationController.state
+            panelHost?.setPresentationState(
+                presentationController.state,
+                clipID: presentationController.currentClipID,
+                frameIndex: presentationController.currentFrameIndex
+            )
+        }
+    }
+
+    private func cancelPresentationTransition() {
+        presentationTimer?.invalidate()
+        presentationTimer = nil
+        presentationCompletion = nil
+    }
+
+    private func buildCompanionContext() -> CompanionEnvironmentContext {
+        CompanionEnvironmentContext(
+            isEnabled: isEnabled,
+            isSuspended: !activeSuspensionReasons.isEmpty,
+            isScreenLocked: activeSuspensionReasons.contains(.screenLocked),
+            isSystemAsleep: activeSuspensionReasons.contains(.systemSleeping),
+            isFullscreenActive: hideInFullscreen && activeSuspensionReasons.contains(.fullscreenApp),
+            isQuietMode: quietMode,
+            isFocusMode: reduceWhileWorking,
+            keepAtHome: keepAtHome,
+            isPaused: isRoamingPaused,
+            isReducedMotion: reduceMotionEnabled,
+            pointerThreat: false,
+            deliberateGrab: explicitInteractionMode,
+            isHovering: false,
+            cursorPosition: world.pointerPosition,
+            companionPosition: panelHost?.currentVisibleCenter ?? machine.currentPosition ?? .zero,
+            activeDisplayID: machine.activeDisplayID,
+            hasEligibleWindows: !world.eligibleWindows.isEmpty,
+            mediaKind: mediaState.kind,
+            isLowBattery: false,
+            isKeepAwakeActive: false,
+            allowAutonomousActivities: autonomousRoaming && independentActivities,
+            allowWindowExploration: investigateWindows,
+            allowMediaReactions: reactToMusic || reactToVideos,
+            allowSystemReactions: reactToSystem,
+            allowCursorInteractions: cursorInteractions,
+            explorationFrequency: explorationFrequency,
+            userIdleSeconds: currentSystemIdleSeconds()
+        )
     }
 
     // MARK: - Preference Helpers

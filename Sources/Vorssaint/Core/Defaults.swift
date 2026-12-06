@@ -1033,6 +1033,7 @@ enum DefaultsKey {
     static let notchMascotHidesWhenIdle = "notchMascotHidesWhenIdle" // hops into the island after a quiet while
     static let notchMascotDesktopEnabled = "notchMascotDesktopEnabled" // opt-in desktop exploration
     static let notchMascotDesktopSize = "notchMascotDesktopSize" // DesktopCompanionSize.rawValue
+    static let notchMascotDesktopCustomSize = "notchMascotDesktopCustomSize" // Double (points, 20...120)
     static let notchMascotDesktopSpeed = "notchMascotDesktopSpeed" // DesktopCompanionSpeed.rawValue
     static let notchMascotDesktopAutonomousRoaming = "notchMascotDesktopAutonomousRoaming"
     static let notchMascotDesktopPersonality = "notchMascotDesktopPersonality" // DesktopCompanionPersonality.rawValue
@@ -1046,6 +1047,16 @@ enum DefaultsKey {
     static let notchMascotDesktopReactToVideos = "notchMascotDesktopReactToVideos"
     static let notchMascotDesktopShowAccessories = "notchMascotDesktopShowAccessories"
     static let notchMascotDesktopRoamingPaused = "notchMascotDesktopRoamingPaused"
+    static let notchMascotCharacterID = "notchMascotCharacterID" // CharacterRegistry pack id
+    static let notchMascotPaletteID = "notchMascotPaletteID" // CharacterPack palette variant id
+    static let notchMascotDesktopQuietMode = "notchMascotDesktopQuietMode"
+    static let notchMascotDesktopHideInFullscreen = "notchMascotDesktopHideInFullscreen"
+    static let notchMascotDesktopReduceWhileWorking = "notchMascotDesktopReduceWhileWorking"
+    static let notchMascotDesktopKeepAtHome = "notchMascotDesktopKeepAtHome"
+    static let notchMascotDesktopCompactEnabled = "notchMascotDesktopCompactEnabled"
+    static let notchMascotDesktopReactToSystem = "notchMascotDesktopReactToSystem"
+    static let notchMascotDesktopIndependentActivities = "notchMascotDesktopIndependentActivities"
+    static let notchMascotDesktopCursorInteractions = "notchMascotDesktopCursorInteractions"
     static let notchCommandBar = "notchCommandBar" // the Command Bar comes out of the island
     static let notchCommandBarStyle = "notchCommandBarStyle" // NotchCommandBarStyle.rawValue
     // Legacy inverse preference; the explicit visibility switch supersedes it.
@@ -1670,6 +1681,7 @@ enum Defaults {
         DefaultsKey.notchMascotHidesWhenIdle: true,
         DefaultsKey.notchMascotDesktopEnabled: false,
         DefaultsKey.notchMascotDesktopSize: DesktopCompanionSize.medium.rawValue,
+        DefaultsKey.notchMascotDesktopCustomSize: 36.0,
         DefaultsKey.notchMascotDesktopSpeed: DesktopCompanionSpeed.normal.rawValue,
         DefaultsKey.notchMascotDesktopAutonomousRoaming: true,
         DefaultsKey.notchMascotDesktopPersonality: DesktopCompanionPersonality.balanced.rawValue,
@@ -1683,6 +1695,16 @@ enum Defaults {
         DefaultsKey.notchMascotDesktopReactToVideos: true,
         DefaultsKey.notchMascotDesktopShowAccessories: true,
         DefaultsKey.notchMascotDesktopRoamingPaused: false,
+        DefaultsKey.notchMascotCharacterID: "claude",
+        DefaultsKey.notchMascotPaletteID: "classic",
+        DefaultsKey.notchMascotDesktopQuietMode: false,
+        DefaultsKey.notchMascotDesktopHideInFullscreen: true,
+        DefaultsKey.notchMascotDesktopReduceWhileWorking: false,
+        DefaultsKey.notchMascotDesktopKeepAtHome: false,
+        DefaultsKey.notchMascotDesktopCompactEnabled: false,
+        DefaultsKey.notchMascotDesktopReactToSystem: true,
+        DefaultsKey.notchMascotDesktopIndependentActivities: true,
+        DefaultsKey.notchMascotDesktopCursorInteractions: true,
         DefaultsKey.notchCommandBar: true,
         DefaultsKey.notchCommandBarStyle: NotchCommandBarStyle.droplet.rawValue,
         DefaultsKey.notchHideInCaptures: false,

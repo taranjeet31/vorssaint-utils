@@ -124,6 +124,7 @@ final class DesktopCompanionEffectsLayer: CALayer {
 
     override init() {
         super.init()
+        isGeometryFlipped = true
         actions = [
             "position": NSNull(),
             "bounds": NSNull(),
@@ -224,6 +225,7 @@ final class DesktopCompanionEffectsLayer: CALayer {
                                  size: CGFloat,
                                  palette: NotchMascotPalette) -> CAShapeLayer {
         let layer = CAShapeLayer()
+        layer.isGeometryFlipped = true
         layer.bounds = CGRect(x: 0, y: 0, width: size, height: size)
         layer.contentsScale = contentsScale
         let path = CGMutablePath()

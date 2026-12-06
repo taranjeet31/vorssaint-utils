@@ -844,6 +844,11 @@ private final class NotchMascotAnimationRelay: NSObject, CAAnimationDelegate {
 final class NotchMascotHostView: NSView {
     let mascot = NotchMascotRig()
     private let stage = CALayer()
+    private var packRenderer: CompanionRenderer?
+    private var packMixer: CompanionPoseMixer?
+    private var packDisplayLink: CADisplayLink?
+    private var activePackID: String?
+    private var activePackIsFrameBased: Bool = false
     private let visibilityMask = CAShapeLayer()
     private var visibilityObserver: NSObjectProtocol?
     private var idlesWhenVisible = false
@@ -884,12 +889,19 @@ final class NotchMascotHostView: NSView {
         stage.actions = ["position": NSNull(), "bounds": NSNull(), "mask": NSNull()]
         root.addSublayer(stage)
         stage.addSublayer(mascot.root)
+        let initialCharID = UserDefaults.standard.string(forKey: DefaultsKey.notchMascotCharacterID)
+            ?? CharacterRegistry.shared.defaultCharacterID
+        if let initialPack = CharacterRegistry.shared.pack(id: initialCharID),
+           initialPack.usesBuiltInVectorRig != true {
+            mascot.root.isHidden = true
+        }
         setAccessibilityElement(false)
     }
 
     required init?(coder: NSCoder) { nil }
 
     deinit {
+        packDisplayLink?.invalidate()
         if let visibilityObserver { NotificationCenter.default.removeObserver(visibilityObserver) }
         if let dragObserver { NotificationCenter.default.removeObserver(dragObserver) }
         if let yieldObserver { NotificationCenter.default.removeObserver(yieldObserver) }
@@ -913,7 +925,12 @@ final class NotchMascotHostView: NSView {
     private func followDrag() {
         guard let window else { return }
         let point = convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
-        mascot.attend(to: NotchMascotSupport.pointerGaze(from: mascot.root.position, to: point, size: mascot.size))
+        let gaze = NotchMascotSupport.pointerGaze(from: mascot.root.position, to: point, size: mascot.size)
+        mascot.attend(to: gaze)
+        if var mixer = packMixer {
+            mixer.setNormalizedGaze(CGPoint(x: max(-1, min(1, gaze.x * 8)), y: max(-1, min(1, gaze.y * 8))))
+            packMixer = mixer
+        }
     }
 
     /// Resting in the closed island, it fades out in the first half of the
@@ -1004,6 +1021,10 @@ final class NotchMascotHostView: NSView {
         guard followsPointer else { return }
         pettingWork?.cancel(); pettingWork = nil
         mascot.lookAhead(after: 0.25)
+        if var mixer = packMixer {
+            mixer.setNormalizedGaze(.zero)
+            packMixer = mixer
+        }
     }
 
     /// A second of the pointer resting on it brings out the hearts, at most
@@ -1022,6 +1043,15 @@ final class NotchMascotHostView: NSView {
             self.pettingWork = nil
             self.lastPetting = CACurrentMediaTime()
             self.mascot.react(.love, lift: 0)
+            if var mixer = self.packMixer {
+                mixer.setExpression(.affectionate)
+                self.packMixer = mixer
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+                    guard let self, var m = self.packMixer else { return }
+                    m.setExpression(Self.mapMoodToExpression(self.requestedMood ?? .idle))
+                    self.packMixer = m
+                }
+            }
             // A soft tick under a finger on the trackpad, as the hearts come.
             if NotchSupport.usesHapticFeedback() {
                 NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
@@ -1043,6 +1073,10 @@ final class NotchMascotHostView: NSView {
     private func playReaction(_ event: NotchMascotReactionEvent, lift: CGFloat) {
         guard CACurrentMediaTime() - event.start < 1.5, !mascot.isVisiting else { return }
         mascot.react(event.reaction, lift: lift)
+        if var mixer = packMixer {
+            mixer.setExpression(Self.mapReactionToExpression(event.reaction))
+            packMixer = mixer
+        }
     }
 
     /// Moves come only while the pointer moves over it: nothing runs while
@@ -1050,7 +1084,41 @@ final class NotchMascotHostView: NSView {
     private func follow(_ event: NSEvent) {
         guard !mascot.isVisiting else { return }
         let point = convert(event.locationInWindow, from: nil)
-        mascot.attend(to: NotchMascotSupport.pointerGaze(from: mascot.root.position, to: point, size: mascot.size))
+        let gaze = NotchMascotSupport.pointerGaze(from: mascot.root.position, to: point, size: mascot.size)
+        mascot.attend(to: gaze)
+        if var mixer = packMixer {
+            mixer.setNormalizedGaze(CGPoint(x: max(-1, min(1, gaze.x * 8)), y: max(-1, min(1, gaze.y * 8))))
+            packMixer = mixer
+        }
+    }
+
+    private static func mapMoodToExpression(_ mood: NotchMascotMood) -> CompanionExpression {
+        switch mood {
+        case .idle: return .neutral
+        case .happy: return .happy
+        case .love: return .affectionate
+        case .wink: return .winking
+        case .searching: return .curious
+        case .thinking: return .focused
+        case .determined: return .determined
+        case .surprised: return .surprised
+        case .confused: return .confused
+        case .sleepy: return .sleepy
+        case .alert: return .surprised
+        }
+    }
+
+    private static func mapReactionToExpression(_ reaction: NotchMascotReaction) -> CompanionExpression {
+        switch reaction {
+        case .celebrate, .bounce: return .happy
+        case .love: return .affectionate
+        case .surprised, .flash: return .surprised
+        case .confused: return .confused
+        case .wakeUp, .perk, .ready: return .curious
+        case .yawn: return .tired
+        case .hush: return .neutral
+        case .groove: return .playful
+        }
     }
 
     override func viewDidChangeBackingProperties() {
@@ -1067,11 +1135,81 @@ final class NotchMascotHostView: NSView {
 
     private func syncIdling() {
         mascot.setIdles(idlesWhenVisible, visible: isOnScreen)
+        if packRenderer != nil {
+            if isOnScreen && idlesWhenVisible {
+                startPackLoopIfNeeded()
+            } else {
+                packDisplayLink?.invalidate()
+                packDisplayLink = nil
+            }
+        }
+    }
+
+    private func startPackLoopIfNeeded() {
+        guard packDisplayLink == nil, packRenderer != nil else { return }
+        let link = displayLink(target: self, selector: #selector(stepPackFrame(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 24)
+        link.add(to: .main, forMode: .common)
+        packDisplayLink = link
+    }
+
+    @objc private func stepPackFrame(_ sender: CADisplayLink) {
+        guard let renderer = packRenderer, var mixer = packMixer else { return }
+        let sampled = mixer.sample(at: CACurrentMediaTime(), reducedMotion: mascot.reduceMotion)
+        packMixer = mixer
+        if let frameRenderer = renderer as? CompanionFrameRenderer {
+            frameRenderer.fitFaceTightly = true
+            frameRenderer.setFrameState(presentationState: .face, clipID: "idle", frameIndex: 0)
+        }
+        renderer.apply(pose: sampled.pose, expression: sampled.expression, facing: .right, reducedMotion: mascot.reduceMotion)
     }
 
     func configure(look: NotchMascotLook, size: CGFloat, mood: NotchMascotMood, idles: Bool,
                    reduceMotion: Bool, animated: Bool) {
         mascot.reduceMotion = reduceMotion
+        let selectedCharID = UserDefaults.standard.string(forKey: DefaultsKey.notchMascotCharacterID)
+            ?? CharacterRegistry.shared.defaultCharacterID
+        let selectedPack = CharacterRegistry.shared.pack(id: selectedCharID)
+        let usePack = selectedPack != nil && selectedPack?.usesBuiltInVectorRig != true
+
+        if usePack, let pack = selectedPack {
+            mascot.root.isHidden = true
+            if packRenderer == nil || activePackIsFrameBased != pack.isFrameBased {
+                packRenderer?.rootLayer.removeFromSuperlayer()
+                let nextRenderer: CompanionRenderer = pack.isFrameBased
+                    ? CompanionFrameRenderer()
+                    : CompanionPixelRenderer()
+                stage.addSublayer(nextRenderer.rootLayer)
+                packRenderer = nextRenderer
+                activePackIsFrameBased = pack.isFrameBased
+            }
+            guard let renderer = packRenderer else { return }
+            if activePackID != pack.id || packMixer == nil {
+                activePackID = pack.id
+                packMixer = CompanionPoseMixer(pack: pack, at: CACurrentMediaTime())
+            }
+            let paletteID = UserDefaults.standard.string(forKey: DefaultsKey.notchMascotPaletteID) ?? "classic"
+            let packDisplaySize = pack.isFrameBased ? size * 1.35 : size * 1.15
+            renderer.configure(pack: pack, size: packDisplaySize, backingScale: backingScale, paletteID: paletteID)
+            renderer.rootLayer.isHidden = false
+            if let frameRenderer = renderer as? CompanionFrameRenderer {
+                frameRenderer.fitFaceTightly = true
+                frameRenderer.setFrameState(presentationState: .face, clipID: "idle", frameIndex: 0)
+            }
+            if var mixer = packMixer {
+                mixer.setExpression(Self.mapMoodToExpression(mood))
+                let sampled = mixer.sample(at: CACurrentMediaTime(), reducedMotion: reduceMotion)
+                packMixer = mixer
+                renderer.apply(pose: sampled.pose, expression: sampled.expression, facing: .right, reducedMotion: reduceMotion)
+            }
+            if isOnScreen && idles { startPackLoopIfNeeded() }
+        } else {
+            mascot.root.isHidden = false
+            packRenderer?.rootLayer.isHidden = true
+            packDisplayLink?.invalidate()
+            packDisplayLink = nil
+        }
+
         let shift = figureShift
         mascot.configure(look: look, size: size, contentsScale: backingScale)
         if figureShift != shift { applyPlacement() }
@@ -1128,6 +1266,9 @@ final class NotchMascotHostView: NSView {
         stage.bounds = CGRect(origin: .zero, size: bounds.size)
         stage.position = CGPoint(x: bounds.midX, y: bounds.midY)
         if mascot.root.position != center { mascot.root.position = center }
+        if let packRoot = packRenderer?.rootLayer, packRoot.position != placed {
+            packRoot.position = placed
+        }
         if let visible {
             let path = CGMutablePath()
             visible.forEach { path.addRect($0) }

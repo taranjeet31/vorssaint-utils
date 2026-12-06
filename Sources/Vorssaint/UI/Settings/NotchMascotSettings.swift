@@ -28,6 +28,7 @@ struct NotchMascotSettings: View {
     @AppStorage(DefaultsKey.notchCommandBarStyle) private var commandBarStyle = NotchCommandBarStyle.droplet.rawValue
     @AppStorage(DefaultsKey.notchMascotDesktopEnabled) private var desktopEnabled = false
     @AppStorage(DefaultsKey.notchMascotDesktopSize) private var desktopSize = DesktopCompanionSize.medium.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopCustomSize) private var desktopCustomSize: Double = 36.0
     @AppStorage(DefaultsKey.notchMascotDesktopSpeed) private var desktopSpeed = DesktopCompanionSpeed.normal.rawValue
     @AppStorage(DefaultsKey.notchMascotDesktopAutonomousRoaming) private var desktopAutonomous = true
     @AppStorage(DefaultsKey.notchMascotDesktopPersonality) private var desktopPersonality = DesktopCompanionPersonality.balanced.rawValue
@@ -39,8 +40,28 @@ struct NotchMascotSettings: View {
     @AppStorage(DefaultsKey.notchMascotDesktopReactToMusic) private var desktopReactToMusic = true
     @AppStorage(DefaultsKey.notchMascotDesktopReactToVideos) private var desktopReactToVideos = true
     @AppStorage(DefaultsKey.notchMascotDesktopShowAccessories) private var desktopShowAccessories = true
+    @AppStorage(DefaultsKey.notchMascotCharacterID) private var characterID = "claude"
+    @AppStorage(DefaultsKey.notchMascotPaletteID) private var characterPaletteID = "classic"
+    @AppStorage(DefaultsKey.notchMascotDesktopQuietMode) private var desktopQuietMode = false
+    @AppStorage(DefaultsKey.notchMascotDesktopHideInFullscreen) private var desktopHideInFullscreen = true
+    @AppStorage(DefaultsKey.notchMascotDesktopReduceWhileWorking) private var desktopReduceWhileWorking = false
+    @AppStorage(DefaultsKey.notchMascotDesktopKeepAtHome) private var desktopKeepAtHome = false
+    @AppStorage(DefaultsKey.notchMascotDesktopCompactEnabled) private var desktopCompactEnabled = false
+    @AppStorage(DefaultsKey.notchMascotDesktopReactToSystem) private var desktopReactToSystem = true
+    @AppStorage(DefaultsKey.notchMascotDesktopIndependentActivities) private var desktopIndependentActivities = true
+    @AppStorage(DefaultsKey.notchMascotDesktopCursorInteractions) private var desktopCursorInteractions = true
     @State private var selectedPlayAction = DesktopCompanionPlayableAction.hop
     @State private var selectedPreviewEffect = DesktopCompanionEffectKind.musicalNotes
+    @State private var previewClipID = "idle"
+    @State private var previewExpression = CompanionExpression.neutral
+    @State private var previewFacing = CompanionFacingDirection.right
+    @State private var previewDarkBackground = true
+    @State private var previewStatusNote = ""
+    @State private var previewPresentationState = CompanionPresentationState.body
+    @State private var previewOverrideFrameIndex: Int?
+    @State private var previewSize: CGFloat = 64
+    @State private var previewController: CompanionPresentationController?
+    @State private var previewTimer: Timer?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var text: NotchMascotStrings { FeatureStrings.notchMascot(l10n.language) }
@@ -75,6 +96,7 @@ struct NotchMascotSettings: View {
                                      visits: visits, reactions: reactions, hides: hidesWhenIdle, text: text,
                                      language: l10n.language)
                 appearance
+                companionInteractivePreviewCard
                 behavior
                 desktopCompanionCard
                 commandBarCard
@@ -129,37 +151,207 @@ struct NotchMascotSettings: View {
 
     // MARK: Appearance
 
+    private var selectedPack: CharacterPack {
+        CharacterRegistry.shared.pack(id: characterID)
+            ?? CharacterRegistry.shared.pack(id: CharacterRegistry.shared.defaultCharacterID)
+            ?? CharacterRegistry.builtInMascotPack()
+    }
+
     private var appearance: some View {
         SettingsCard(title: text.appearance) {
-            SettingsRow(symbol: "paintpalette", title: text.style) { EmptyView() }
-            HStack(spacing: 10) {
-                ForEach(NotchMascotStyle.allCases) { item in
-                    NotchMascotChoiceTile(title: text.style(item), selected: look.style == item) {
-                        style = item.rawValue
-                    } preview: {
-                        NotchMascotView(look: NotchMascotLook(style: item, shape: look.shape, palette: look.palette),
-                                        size: 30, idles: false)
-                            .frame(width: 30, height: 30)
-                            .frame(width: 64, height: 42)
-                            .background(Color.black, in: Capsule())
+            SettingsRow(symbol: "person.crop.circle", title: "Character") {
+                Picker("Character", selection: $characterID) {
+                    ForEach(CharacterRegistry.shared.productionCharacters) { pack in
+                        Text(pack.name).tag(pack.id)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 170)
+                .onChange(of: characterID) { _, _ in
+                    previewClipID = "idle"
+                    previewExpression = .neutral
+                    DesktopCompanionService.shared.syncWithPreferences()
+                    NotchService.shared.syncWithPreferences()
+                }
+            }
+            if let palettes = selectedPack.palettes, !palettes.isEmpty {
+                SettingsRow(symbol: "swatchpalette", title: "Palette") {
+                    Picker("Palette", selection: $characterPaletteID) {
+                        ForEach(palettes) { variant in
+                            Text(variant.name).tag(variant.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 170)
+                    .onChange(of: characterPaletteID) { _, _ in
+                        DesktopCompanionService.shared.syncWithPreferences()
+                        NotchService.shared.syncWithPreferences()
                     }
                 }
             }
-            .padding(.leading, settingsRowTextInset)
-            if look.style == .minimal {
-                SettingsRow(symbol: "circle.square", title: text.shape) {
-                    Text(text.shape(look.shape)).foregroundStyle(.secondary)
+            if selectedPack.usesBuiltInVectorRig == true {
+                SettingsRow(symbol: "paintpalette", title: text.style) { EmptyView() }
+                HStack(spacing: 10) {
+                    ForEach(NotchMascotStyle.allCases) { item in
+                        NotchMascotChoiceTile(title: text.style(item), selected: look.style == item) {
+                            style = item.rawValue
+                        } preview: {
+                            NotchMascotView(look: NotchMascotLook(style: item, shape: look.shape, palette: look.palette),
+                                            size: 30, idles: false)
+                                .frame(width: 30, height: 30)
+                                .frame(width: 64, height: 42)
+                                .background(Color.black, in: Capsule())
+                        }
+                    }
                 }
-                .transition(.opacity)
-                shapes
+                .padding(.leading, settingsRowTextInset)
+                if look.style == .minimal {
+                    SettingsRow(symbol: "circle.square", title: text.shape) {
+                        Text(text.shape(look.shape)).foregroundStyle(.secondary)
+                    }
                     .transition(.opacity)
+                    shapes
+                        .transition(.opacity)
+                }
+                SettingsRow(symbol: "swatchpalette", title: text.color) {
+                    Text(text.palette(look.palette)).foregroundStyle(.secondary)
+                }
+                swatches
             }
-            SettingsRow(symbol: "swatchpalette", title: text.color) {
-                Text(text.palette(look.palette)).foregroundStyle(.secondary)
-            }
-            swatches
         }
         .animation(animation, value: look.style)
+    }
+
+    private var companionInteractivePreviewCard: some View {
+        SettingsCard(title: "Interactive Character Preview") {
+            VStack(alignment: .leading, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(previewDarkBackground ? Color(white: 0.10) : Color(white: 0.94))
+                        .frame(height: 112)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                        )
+                    CompanionCharacterRepresentable(
+                        pack: selectedPack,
+                        size: previewSize,
+                        paletteID: characterPaletteID,
+                        clipID: previewClipID,
+                        presentationState: previewPresentationState,
+                        overrideFrameIndex: previewOverrideFrameIndex,
+                        expression: previewExpression,
+                        facing: previewFacing,
+                        reduceMotion: reduceMotion,
+                        vectorLook: look,
+                        vectorMood: .idle,
+                        animateLoop: true
+                    )
+                    .frame(width: 110, height: 96)
+                }
+
+                HStack(spacing: 10) {
+                    Toggle("Dark Background", isOn: $previewDarkBackground)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                    Picker("Size", selection: $previewSize) {
+                        Text("32 px").tag(CGFloat(32))
+                        Text("48 px").tag(CGFloat(48))
+                        Text("64 px").tag(CGFloat(64))
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 180)
+                    Spacer()
+                    Button(previewFacing == .right ? "Facing: Right" : "Facing: Left") {
+                        previewFacing = previewFacing == .right ? .left : .right
+                    }
+                }
+
+                if selectedPack.supportsMultiModePresentation {
+                    HStack(spacing: 8) {
+                        Button("Face") {
+                            stopPreviewTransition()
+                            previewPresentationState = .face
+                            previewOverrideFrameIndex = nil
+                            previewStatusNote = "Face-only presentation"
+                        }
+                        Button("Body") {
+                            stopPreviewTransition()
+                            previewPresentationState = .body
+                            previewOverrideFrameIndex = nil
+                            previewStatusNote = "Full-body presentation"
+                        }
+                        Button("Expand") {
+                            runPreviewTransition(to: .body)
+                        }
+                        Button("Collapse") {
+                            runPreviewTransition(to: .face)
+                        }
+                        Button("Reverse Mid") {
+                            reversePreviewTransition()
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
+                HStack(spacing: 10) {
+                    Picker("Clip", selection: $previewClipID) {
+                        ForEach(selectedPack.allClipIDs, id: \.self) { clipID in
+                            Text(clipID).tag(clipID)
+                        }
+                    }
+                    .frame(maxWidth: 180)
+                    Picker("Expression", selection: $previewExpression) {
+                        ForEach(CompanionExpression.allCases, id: \.self) { expr in
+                            Text(expr.rawValue).tag(expr)
+                        }
+                    }
+                    .frame(maxWidth: 180)
+                }
+
+                HStack(spacing: 8) {
+                    Button("Pet") {
+                        previewClipID = selectedPack.resolveClip(for: .pet).id
+                        previewExpression = .affectionate
+                        previewStatusNote = "Simulated petting"
+                    }
+                    Button("Greet") {
+                        previewClipID = selectedPack.resolveClip(for: .greet).id
+                        previewExpression = .happy
+                        previewStatusNote = "Simulated greeting"
+                    }
+                    Button("Music") {
+                        previewClipID = selectedPack.resolveClip(for: .music).id
+                        previewExpression = .happy
+                        previewStatusNote = "Simulated music playback"
+                    }
+                    Button("Video") {
+                        previewClipID = selectedPack.resolveClip(for: .watch).id
+                        previewExpression = .curious
+                        previewStatusNote = "Simulated video playback"
+                    }
+                    Button("Low Battery") {
+                        previewClipID = selectedPack.resolveClip(for: .lowBattery).id
+                        previewExpression = .tired
+                        previewStatusNote = "Simulated low battery"
+                    }
+                    Button("Cursor Avoid") {
+                        previewClipID = selectedPack.resolveClip(for: .yield).id
+                        previewExpression = .surprised
+                        previewStatusNote = "Simulated cursor avoidance (yield)"
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                if !previewStatusNote.isEmpty {
+                    Text(previewStatusNote)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     private var shapes: some View {
@@ -297,6 +489,19 @@ struct NotchMascotSettings: View {
                 switchRow("music.note", desktopText.reactToMusic, isOn: $desktopReactToMusic)
                 switchRow("play.rectangle", desktopText.reactToVideos, isOn: $desktopReactToVideos)
                 switchRow("wand.and.stars", desktopText.showAccessories, isOn: $desktopShowAccessories)
+                switchRow("moon.zzz", "Quiet mode", isOn: $desktopQuietMode)
+                switchRow("rectangle.inset.filled", "Hide during fullscreen apps", isOn: $desktopHideInFullscreen)
+                switchRow("laptopcomputer", "Reduce activity while working", isOn: $desktopReduceWhileWorking)
+                switchRow("house", "Keep companion at home", isOn: $desktopKeepAtHome)
+                switchRow("bell.badge", "System event reactions", isOn: $desktopReactToSystem)
+                switchRow("sparkles.rectangle.stack", "Independent activities", isOn: $desktopIndependentActivities)
+                switchRow("cursorarrow.rays", "Cursor gaze & petting", isOn: $desktopCursorInteractions)
+                SettingsRow(symbol: "hand.draw", title: "Reposition companion") {
+                    Button(desktopCompanion.explicitInteractionMode ? "Done Dragging" : "Enable Drag Mode") {
+                        desktopCompanion.setExplicitInteractionMode(!desktopCompanion.explicitInteractionMode)
+                    }
+                    .disabled(!desktopCompanion.isEnabled)
+                }
 
                 SettingsChoiceRow(symbol: "arrow.up.left.and.arrow.down.right", title: desktopText.companionSize,
                                   selection: $desktopSize) {
@@ -304,8 +509,44 @@ struct NotchMascotSettings: View {
                         Text(desktopText.size($0)).tag($0.rawValue)
                     }
                 }
-                .onChange(of: desktopSize) { _, _ in
+                .onChange(of: desktopSize) { _, newValue in
+                    if let preset = DesktopCompanionSize(rawValue: newValue) {
+                        desktopCustomSize = Double(preset.points)
+                    }
                     DesktopCompanionService.shared.syncWithPreferences()
+                }
+
+                switchRow("face.smiling", "Compact desktop presentation", caption: "Allow compatible characters to return to face-only mode after resting quietly on the desktop.", isOn: $desktopCompactEnabled)
+                    .onChange(of: desktopCompactEnabled) { _, _ in
+                        DesktopCompanionService.shared.syncWithPreferences()
+                    }
+
+                SettingsRow(symbol: "slider.horizontal.3", title: "Fine Size (\(Int(desktopCustomSize.rounded())) pt)") {
+                    HStack(spacing: 8) {
+                        Button {
+                            desktopCustomSize = max(20, desktopCustomSize - 4)
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(desktopCustomSize <= 20)
+
+                        Slider(value: $desktopCustomSize, in: 20...120, step: 2)
+                            .frame(width: 120)
+                            .onChange(of: desktopCustomSize) { _, _ in
+                                DesktopCompanionService.shared.syncWithPreferences()
+                            }
+
+                        Button {
+                            desktopCustomSize = min(120, desktopCustomSize + 4)
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        } label: {
+                            Image(systemName: "plus.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(desktopCustomSize >= 120)
+                    }
                 }
 
                 SettingsChoiceRow(symbol: "gauge.with.dots.needle.67percent", title: desktopText.movementSpeed,
@@ -387,6 +628,77 @@ struct NotchMascotSettings: View {
         SettingsRow(symbol: symbol, title: title, caption: caption) {
             Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch)
         }
+    }
+
+    private func runPreviewTransition(to target: CompanionPresentationMode) {
+        stopPreviewTransition()
+        var ctrl = previewController ?? CompanionPresentationController(pack: selectedPack, at: CACurrentMediaTime())
+        if ctrl.pack.id != selectedPack.id {
+            ctrl.setPack(selectedPack, at: CACurrentMediaTime())
+        }
+        // If already settled at target, start from opposite mode so the preview visibly animates
+        if ctrl.state.settledMode == target {
+            _ = ctrl.requestMode(target == .body ? .face : .body, at: CACurrentMediaTime(), reducedMotion: true, explicit: true)
+        }
+        let outcome = ctrl.requestMode(target, at: CACurrentMediaTime(), reducedMotion: reduceMotion, explicit: true)
+        previewController = ctrl
+        previewPresentationState = ctrl.state
+        if let cid = ctrl.currentClipID {
+            previewClipID = cid
+        }
+        previewOverrideFrameIndex = ctrl.state.isTransitioning ? ctrl.currentFrameIndex : nil
+        previewStatusNote = target == .body ? "Expanding face -> body" : "Collapsing body -> face"
+        if outcome.completed {
+            previewOverrideFrameIndex = nil
+            return
+        }
+        startPreviewTimer()
+    }
+
+    private func reversePreviewTransition() {
+        guard var ctrl = previewController, ctrl.state.isTransitioning else {
+            runPreviewTransition(to: previewPresentationState == .face ? .body : .face)
+            return
+        }
+        let opposite: CompanionPresentationMode = ctrl.state == .expanding ? .face : .body
+        _ = ctrl.requestMode(opposite, at: CACurrentMediaTime(), reducedMotion: reduceMotion, explicit: true)
+        previewController = ctrl
+        previewPresentationState = ctrl.state
+        if let cid = ctrl.currentClipID {
+            previewClipID = cid
+        }
+        previewOverrideFrameIndex = ctrl.currentFrameIndex
+        previewStatusNote = "Reversed mid-transition -> \(opposite.rawValue)"
+    }
+
+    private func startPreviewTimer() {
+        previewTimer?.invalidate()
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { _ in
+            guard var ctrl = previewController, ctrl.state.isTransitioning else {
+                stopPreviewTransition()
+                return
+            }
+            if let outcome = ctrl.advance(dtSeconds: 1.0 / 60.0, at: CACurrentMediaTime()), outcome.completed {
+                previewController = ctrl
+                previewPresentationState = ctrl.state
+                previewOverrideFrameIndex = nil
+                previewClipID = "idle"
+                previewStatusNote = "Settled in \(ctrl.state.rawValue) mode"
+                stopPreviewTransition()
+            } else {
+                previewController = ctrl
+                previewPresentationState = ctrl.state
+                if let cid = ctrl.currentClipID { previewClipID = cid }
+                previewOverrideFrameIndex = ctrl.currentFrameIndex
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        previewTimer = timer
+    }
+
+    private func stopPreviewTransition() {
+        previewTimer?.invalidate()
+        previewTimer = nil
     }
 }
 

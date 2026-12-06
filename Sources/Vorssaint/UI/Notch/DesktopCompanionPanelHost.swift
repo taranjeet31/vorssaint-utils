@@ -5,21 +5,87 @@ import AppKit
 import QuartzCore
 
 /// Small, transparent, borderless, nonactivating AppKit panel that hosts the
-/// desktop companion using `NotchMascotHostView` and `NotchMascotRig`.
+/// desktop companion using `CompanionCharacterHostView`.
 final class DesktopCompanionPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
+private final class DesktopCompanionContainerView: NSView {
+    var onDragBegan: ((CGPoint) -> Void)?
+    var onDragMoved: ((CGPoint) -> Void)?
+    var onDragEnded: ((CGPoint) -> Void)?
+    var onClicked: (() -> Void)?
+    var isDragEnabled: Bool = false
+
+    private var dragOffsetFromCenter: CGPoint = .zero
+    private var mouseDownScreenPoint: CGPoint = .zero
+    private var isMouseDown = false
+    private var didMoveDuringDrag = false
+
+    override func mouseDown(with event: NSEvent) {
+        guard isDragEnabled, let window else {
+            super.mouseDown(with: event)
+            return
+        }
+        let screenPoint = NSEvent.mouseLocation
+        let center = CGPoint(x: window.frame.midX, y: window.frame.midY)
+        dragOffsetFromCenter = CGPoint(x: center.x - screenPoint.x, y: center.y - screenPoint.y)
+        mouseDownScreenPoint = screenPoint
+        isMouseDown = true
+        didMoveDuringDrag = false
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard isMouseDown, isDragEnabled else { return }
+        let screenPoint = NSEvent.mouseLocation
+        if !didMoveDuringDrag {
+            let dist = hypot(screenPoint.x - mouseDownScreenPoint.x, screenPoint.y - mouseDownScreenPoint.y)
+            guard dist >= 3.0 else { return }
+            didMoveDuringDrag = true
+            let startCenter = CGPoint(
+                x: mouseDownScreenPoint.x + dragOffsetFromCenter.x,
+                y: mouseDownScreenPoint.y + dragOffsetFromCenter.y
+            )
+            onDragBegan?(startCenter)
+        }
+        let nextCenter = CGPoint(
+            x: screenPoint.x + dragOffsetFromCenter.x,
+            y: screenPoint.y + dragOffsetFromCenter.y
+        )
+        onDragMoved?(nextCenter)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard isMouseDown else { return }
+        isMouseDown = false
+        if !didMoveDuringDrag {
+            onClicked?()
+            return
+        }
+        didMoveDuringDrag = false
+        let screenPoint = NSEvent.mouseLocation
+        let finalCenter = CGPoint(
+            x: screenPoint.x + dragOffsetFromCenter.x,
+            y: screenPoint.y + dragOffsetFromCenter.y
+        )
+        onDragEnded?(finalCenter)
+    }
+}
+
 final class DesktopCompanionPanelHost: NSObject {
     let panel: DesktopCompanionPanel
-    private let hostView: NotchMascotHostView
+    private let containerView: DesktopCompanionContainerView
+    private let characterView: CompanionCharacterHostView
     private let effectsLayer = DesktopCompanionEffectsLayer()
+    private let grappleLineLayer = CAShapeLayer()
+    private var grappleWorldAnchor: CGPoint?
 
     private var currentCenter: CGPoint = .zero
     private var panelExtent: CGFloat = DesktopCompanionSize.medium.panelExtent
     private var characterSize: CGFloat = DesktopCompanionSize.medium.points
     private var backingScale: CGFloat = 2
+    private var activePack: CharacterPack
 
     private var displayLink: CADisplayLink?
     private var activeSpec: DesktopCompanionMotionSpec?
@@ -27,16 +93,26 @@ final class DesktopCompanionPanelHost: NSObject {
     private var motionStartTime: CFTimeInterval = 0
     private var onMotionComplete: ((UInt64, CGPoint) -> Void)?
 
+    var onDragBegan: ((CGPoint) -> Void)?
+    var onDragMoved: ((CGPoint) -> Void)?
+    var onDragEnded: ((CGPoint) -> Void)?
+    var onClicked: (() -> Void)?
+
     override init() {
         let initialExtent = DesktopCompanionSize.medium.panelExtent
         let rect = CGRect(x: 0, y: 0, width: initialExtent, height: initialExtent)
+        let registry = CharacterRegistry.shared
+        let initialPack = registry.pack(id: registry.defaultCharacterID) ?? CharacterRegistry.builtInMascotPack()
+        self.activePack = initialPack
+
         panel = DesktopCompanionPanel(
             contentRect: rect,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-        hostView = NotchMascotHostView(frame: CGRect(origin: .zero, size: rect.size))
+        containerView = DesktopCompanionContainerView(frame: CGRect(origin: .zero, size: rect.size))
+        characterView = CompanionCharacterHostView(pack: initialPack, frame: CGRect(origin: .zero, size: rect.size))
         super.init()
 
         panel.isOpaque = false
@@ -48,9 +124,33 @@ final class DesktopCompanionPanelHost: NSObject {
         panel.ignoresMouseEvents = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
-        panel.contentView = hostView
-        hostView.wantsLayer = true
-        hostView.layer?.addSublayer(effectsLayer)
+
+        containerView.wantsLayer = true
+        characterView.autoresizingMask = [.width, .height]
+        containerView.addSubview(characterView)
+        containerView.layer?.addSublayer(effectsLayer)
+        grappleLineLayer.strokeColor = NSColor(srgbRed: 0.16, green: 0.18, blue: 0.22, alpha: 0.92).cgColor
+        grappleLineLayer.lineWidth = 1.5
+        grappleLineLayer.lineCap = .square
+        grappleLineLayer.isHidden = true
+        grappleLineLayer.actions = ["path": NSNull(), "hidden": NSNull(), "frame": NSNull()]
+        containerView.layer?.addSublayer(grappleLineLayer)
+        panel.contentView = containerView
+
+        containerView.onDragBegan = { [weak self] center in
+            self?.onDragBegan?(center)
+        }
+        containerView.onDragMoved = { [weak self] nextCenter in
+            self?.movePanelImmediately(to: nextCenter)
+            self?.onDragMoved?(nextCenter)
+        }
+        containerView.onDragEnded = { [weak self] finalCenter in
+            self?.movePanelImmediately(to: finalCenter)
+            self?.onDragEnded?(finalCenter)
+        }
+        containerView.onClicked = { [weak self] in
+            self?.onClicked?()
+        }
     }
 
     deinit {
@@ -60,63 +160,116 @@ final class DesktopCompanionPanelHost: NSObject {
 
     var isVisible: Bool { panel.isVisible }
 
-    /// The exact current visible center in AppKit global screen coordinates.
     var currentVisibleCenter: CGPoint? {
         guard panel.isVisible else { return nil }
         let frame = panel.frame
         return CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    func configure(look: NotchMascotLook, mood: NotchMascotMood, characterSize: CGFloat,
-                   panelExtent: CGFloat, backingScale: CGFloat, reduceMotion: Bool,
-                   idles: Bool, animated: Bool) {
+    func movePanelImmediately(to center: CGPoint) {
+        currentCenter = center
+        applyPanelFrame(center: center)
+    }
+
+    func configure(pack: CharacterPack,
+                   paletteID: String?,
+                   look: NotchMascotLook,
+                   mood: NotchMascotMood,
+                   characterSize: CGFloat,
+                   panelExtent: CGFloat,
+                   backingScale: CGFloat,
+                   facing: CompanionFacingDirection = .right,
+                   reduceMotion: Bool) {
+        self.activePack = pack
         self.characterSize = characterSize
         self.panelExtent = panelExtent
         self.backingScale = max(1, backingScale)
-        hostView.configure(look: look, size: characterSize, mood: mood, idles: idles,
-                           reduceMotion: reduceMotion, animated: animated)
+        characterView.vectorLook = look
+        characterView.vectorMood = mood
+        characterView.configure(
+            pack: pack,
+            size: characterSize,
+            backingScale: self.backingScale,
+            paletteID: paletteID,
+            facing: facing,
+            reduceMotion: reduceMotion
+        )
         if panel.isVisible {
             applyPanelFrame(center: currentCenter)
         }
     }
 
     /// Shows the panel settled at `center` with no active movement loop.
-    func showSettled(at center: CGPoint, look: NotchMascotLook, mood: NotchMascotMood,
-                     characterSize: CGFloat, panelExtent: CGFloat, backingScale: CGFloat,
+    func showSettled(at center: CGPoint,
+                     pack: CharacterPack,
+                     paletteID: String?,
+                     look: NotchMascotLook,
+                     mood: NotchMascotMood,
+                     characterSize: CGFloat,
+                     panelExtent: CGFloat,
+                     backingScale: CGFloat,
+                     facing: CompanionFacingDirection,
                      reduceMotion: Bool) {
         stopMotionDriver()
         self.currentCenter = center
-        configure(look: look, mood: mood, characterSize: characterSize,
-                  panelExtent: panelExtent, backingScale: backingScale,
-                  reduceMotion: reduceMotion, idles: true, animated: false)
+        configure(
+            pack: pack,
+            paletteID: paletteID,
+            look: look,
+            mood: mood,
+            characterSize: characterSize,
+            panelExtent: panelExtent,
+            backingScale: backingScale,
+            facing: facing,
+            reduceMotion: reduceMotion
+        )
         applyPanelFrame(center: center)
         if !panel.isVisible {
             panel.orderFrontRegardless()
         }
+        characterView.startLoop()
     }
 
     /// Runs a bounded movement described by `spec`. Only drives a transient
-    /// `CADisplayLink` for the duration of the motion; stops immediately on settle/cancel.
-    func startMotion(_ spec: DesktopCompanionMotionSpec, generation: UInt64,
-                     look: NotchMascotLook, mood: NotchMascotMood,
-                     characterSize: CGFloat, panelExtent: CGFloat, backingScale: CGFloat,
-                     reduceMotion: Bool, completion: @escaping (UInt64, CGPoint) -> Void) {
+    /// `CADisplayLink` for the duration of the motion; stops movement driver on settle/cancel.
+    func startMotion(_ spec: DesktopCompanionMotionSpec,
+                     generation: UInt64,
+                     pack: CharacterPack,
+                     paletteID: String?,
+                     look: NotchMascotLook,
+                     mood: NotchMascotMood,
+                     characterSize: CGFloat,
+                     panelExtent: CGFloat,
+                     backingScale: CGFloat,
+                     reduceMotion: Bool,
+                     completion: @escaping (UInt64, CGPoint) -> Void) {
         stopMotionDriver()
         self.currentCenter = spec.startingPosition
         self.activeSpec = spec
         self.activeGeneration = generation
         self.onMotionComplete = completion
 
-        configure(look: look, mood: mood, characterSize: characterSize,
-                  panelExtent: panelExtent, backingScale: backingScale,
-                  reduceMotion: reduceMotion, idles: false, animated: false)
+        let dx = spec.destination.x - spec.startingPosition.x
+        let facing: CompanionFacingDirection = dx < -2 ? .left : .right
+
+        configure(
+            pack: pack,
+            paletteID: paletteID,
+            look: look,
+            mood: mood,
+            characterSize: characterSize,
+            panelExtent: panelExtent,
+            backingScale: backingScale,
+            facing: facing,
+            reduceMotion: reduceMotion
+        )
         applyPanelFrame(center: spec.startingPosition)
         if !panel.isVisible {
             panel.orderFrontRegardless()
         }
 
-        // Play expressive Core Animation layer cues on the shared rig.
-        playRigCue(for: spec, reduceMotion: reduceMotion)
+        characterView.startLoop()
+        playMovementIntent(for: spec, reduceMotion: reduceMotion)
 
         if spec.duration <= 0 || spec.timingCurve == .immediate {
             currentCenter = spec.destination
@@ -125,19 +278,73 @@ final class DesktopCompanionPanelHost: NSObject {
             let dest = spec.destination
             activeSpec = nil
             onMotionComplete = nil
-            hostView.configure(look: look, size: characterSize, mood: mood, idles: true,
-                               reduceMotion: reduceMotion, animated: false)
+            characterView.playIntent(.settle)
             completion(gen, dest)
             return
         }
 
         motionStartTime = CACurrentMediaTime()
-        let link = hostView.displayLink(target: self, selector: #selector(stepMotion(_:)))
+        let link = containerView.displayLink(target: self, selector: #selector(stepMotion(_:)))
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
 
+    func playIntent(_ intent: CompanionIntent, expression: CompanionExpression? = nil, immediate: Bool = false) {
+        if let expression {
+            characterView.setExpression(expression)
+        }
+        characterView.playIntent(intent, immediate: immediate)
+    }
+
+    func playClip(_ clipID: String, expression: CompanionExpression? = nil, immediate: Bool = false) {
+        if let expression {
+            characterView.setExpression(expression)
+        }
+        characterView.playClip(clipID, immediate: immediate)
+    }
+
+    func setExpression(_ expression: CompanionExpression, normalizedGaze: CGPoint? = nil) {
+        characterView.setExpression(expression, normalizedGaze: normalizedGaze)
+    }
+
+    func setNormalizedGaze(_ gaze: CGPoint) {
+        characterView.setNormalizedGaze(gaze)
+    }
+
+    func setFacing(_ facing: CompanionFacingDirection) {
+        characterView.setFacing(facing)
+    }
+
+    func setPresentationState(_ state: CompanionPresentationState,
+                              clipID: String? = nil,
+                              frameIndex: Int? = nil) {
+        characterView.setPresentationState(state, clipID: clipID, frameIndex: frameIndex)
+    }
+
+    func setGrappleWorldAnchor(_ anchor: CGPoint?) {
+        grappleWorldAnchor = anchor
+        updateGrappleLine()
+    }
+
+    private func updateGrappleLine() {
+        guard let anchor = grappleWorldAnchor, panel.isVisible else {
+            grappleLineLayer.isHidden = true
+            grappleLineLayer.path = nil
+            return
+        }
+        let localStart = DesktopCompanionEnvironment.screenToPanelLocal(currentCenter, panelFrame: panel.frame)
+        let localEnd = DesktopCompanionEnvironment.screenToPanelLocal(anchor, panelFrame: panel.frame)
+        let handOffset = CGPoint(x: localStart.x, y: localStart.y + characterSize * 0.12)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: handOffset.x.rounded(), y: handOffset.y.rounded()))
+        path.addLine(to: CGPoint(x: localEnd.x.rounded(), y: localEnd.y.rounded()))
+        grappleLineLayer.frame = containerView.bounds
+        grappleLineLayer.path = path
+        grappleLineLayer.isHidden = false
+    }
+
     func setExplicitInteractionMode(_ enabled: Bool) {
+        containerView.isDragEnabled = enabled
         panel.ignoresMouseEvents = !enabled
     }
 
@@ -159,7 +366,7 @@ final class DesktopCompanionPanelHost: NSObject {
                     reduceMotion: Bool) {
         guard panel.isVisible else { return }
         let localCenter = DesktopCompanionEnvironment.screenToPanelLocal(currentCenter, panelFrame: panel.frame)
-        effectsLayer.frame = hostView.bounds
+        effectsLayer.frame = containerView.bounds
         effectsLayer.contentsScale = backingScale
         effectsLayer.playEffect(kind, around: localCenter, characterSize: characterSize,
                                 palette: palette, reduceMotion: reduceMotion)
@@ -173,38 +380,45 @@ final class DesktopCompanionPanelHost: NSObject {
         guard panel.isVisible else { return }
         switch gesture {
         case .curiousTilt, .thinking:
-            hostView.mascot.play(.glance)
-            if !reduceMotion {
-                hostView.mascot.attend(to: CGPoint(x: 0.08, y: -0.02), hold: 0.9)
-            }
+            characterView.playIntent(.lookAround)
+            characterView.setExpression(.curious)
         case .surprisedGlance:
-            hostView.mascot.play(.glance)
-        case .happyBounce, .gentleDance, .wakeUp:
-            hostView.mascot.play(.celebrate)
-        case .watchingPose, .listeningPose:
-            hostView.mascot.attend(to: CGPoint(x: 0.04, y: 0.02), hold: 1.4)
-        case .sleepyStretch, .yawn:
-            hostView.mascot.lookAhead()
+            characterView.playIntent(.notice)
+            characterView.setExpression(.surprised)
+        case .happyBounce, .gentleDance:
+            characterView.playIntent(.celebrate)
+            characterView.setExpression(.happy)
+        case .wakeUp:
+            characterView.playIntent(.wake)
+            characterView.setExpression(.happy)
+        case .watchingPose:
+            characterView.playIntent(.watch)
+            characterView.setExpression(.curious)
+        case .listeningPose:
+            characterView.playIntent(.music)
+            characterView.setExpression(.happy)
+        case .sleepyStretch:
+            characterView.playIntent(.stretch)
+            characterView.setExpression(.tired)
+        case .yawn:
+            characterView.playIntent(.yawn)
+            characterView.setExpression(.sleepy)
         case .peek:
-            hostView.mascot.play(.glance)
+            characterView.playIntent(.peek)
+            characterView.setExpression(.curious)
         case .wobble:
-            if !reduceMotion {
-                let wobble = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-                wobble.values = [0, -0.14, 0.14, -0.08, 0.06, 0]
-                wobble.keyTimes = [0, 0.2, 0.45, 0.68, 0.85, 1]
-                wobble.duration = 0.55
-                hostView.mascot.root.add(wobble, forKey: "wobble")
-            }
+            characterView.playIntent(.hop)
         }
     }
 
     func hide() {
         stopMotionDriver()
+        characterView.stopLoop()
         clearEffects()
+        setGrappleWorldAnchor(nil)
+        setExplicitInteractionMode(false)
         panel.alphaValue = 1.0
-        hostView.mascot.reset(to: .idle)
-        hostView.configure(look: hostView.mascot.look, size: characterSize, mood: .idle,
-                           idles: false, reduceMotion: true, animated: false)
+        characterView.playIntent(.idle, immediate: true)
         if panel.isVisible {
             panel.orderOut(nil)
         }
@@ -238,8 +452,7 @@ final class DesktopCompanionPanelHost: NSObject {
             let dest = spec.destination
             let callback = onMotionComplete
             stopMotionDriver()
-            hostView.configure(look: hostView.mascot.look, size: characterSize, mood: hostView.mascot.mood,
-                               idles: true, reduceMotion: hostView.mascot.reduceMotion, animated: false)
+            characterView.playIntent(.settle)
             callback?(gen, dest)
         }
     }
@@ -247,50 +460,36 @@ final class DesktopCompanionPanelHost: NSObject {
     private func applyPanelFrame(center: CGPoint) {
         let frame = DesktopCompanionEnvironment.panelFrame(
             center: center, panelExtent: panelExtent, backingScale: backingScale)
-        if panel.frame != frame {
-            panel.setFrame(frame, display: true)
+        if panel.frame.size == frame.size {
+            if panel.frame.origin != frame.origin {
+                panel.setFrameOrigin(frame.origin)
+            }
+        } else if panel.frame != frame {
+            panel.setFrame(frame, display: false)
         }
-        let localCenter = DesktopCompanionEnvironment.screenToPanelLocal(center, panelFrame: frame)
-        hostView.place(at: localCenter, visible: nil)
-        effectsLayer.frame = hostView.bounds
+        effectsLayer.frame = containerView.bounds
         effectsLayer.contentsScale = backingScale
+        updateGrappleLine()
     }
 
-    private func playRigCue(for spec: DesktopCompanionMotionSpec, reduceMotion: Bool) {
-        guard !reduceMotion else {
-            if spec.action == .peek {
-                hostView.mascot.play(.glance)
-            }
+    private func playMovementIntent(for spec: DesktopCompanionMotionSpec, reduceMotion: Bool) {
+        if reduceMotion {
+            characterView.playIntent(.idle, immediate: true)
             return
-        }
-        let dx = spec.destination.x - spec.startingPosition.x
-        let dy = spec.destination.y - spec.startingPosition.y
-        let gazeX: CGFloat = dx > 4 ? 0.07 : dx < -4 ? -0.07 : 0
-        let gazeY: CGFloat = dy < -4 ? 0.04 : dy > 4 ? -0.04 : 0
-        if gazeX != 0 || gazeY != 0 {
-            hostView.mascot.attend(to: CGPoint(x: gazeX, y: gazeY), hold: max(0.25, spec.duration * 0.7))
         }
         switch spec.action {
         case .hop, .doubleHop:
-            hostView.mascot.play(.celebrate)
+            characterView.playIntent(.hop)
         case .roll:
-            hostView.mascot.play(.celebrate)
-            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
-            spin.fromValue = 0
-            spin.toValue = dx >= 0 ? Double.pi * 2 : -Double.pi * 2
-            spin.duration = max(0.35, spec.duration * 0.85)
-            spin.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            hostView.mascot.root.add(spin, forKey: "roll")
+            characterView.playIntent(.jump)
         case .peek:
-            hostView.mascot.play(.glance)
+            characterView.playIntent(.peek)
         case .sidestep:
-            hostView.mascot.play(.glance)
-        case .float, .glide:
-            break
-        case .returnHome:
-            hostView.mascot.lookAhead()
+            characterView.playIntent(.slide)
+        case .float, .glide, .returnHome:
+            characterView.playIntent(.walk)
         case .rest:
-            break
+            characterView.playIntent(.settle)
         }
     }
 }

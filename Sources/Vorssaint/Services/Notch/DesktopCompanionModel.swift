@@ -747,4 +747,5 @@ final class DesktopCompanionBridge {
     var onStop: () -> Void = {}
     var onSuspendedChange: (Bool, DesktopCompanionSuspensionReason) -> Void = { _, _ in }
     var onMoodChange: (NotchMascotMood) -> Void = { _ in }
+    var onSystemReaction: (NotchMascotReaction) -> Void = { _ in }
 }

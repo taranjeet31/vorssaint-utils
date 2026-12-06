@@ -313,6 +313,11 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Notch/DesktopCompanionMediaContext.swift
         Sources/Vorssaint/Services/Notch/DesktopCompanionEffects.swift
         Sources/Vorssaint/Services/Notch/DesktopCompanionActionPlanner.swift
+        Sources/Vorssaint/Services/Companion/CompanionTypes.swift
+        Sources/Vorssaint/Services/Companion/CharacterPack.swift
+        Sources/Vorssaint/Services/Companion/CompanionPoseMixer.swift
+        Sources/Vorssaint/Services/Companion/CompanionPresentationController.swift
+        Sources/Vorssaint/Services/Companion/CompanionBehaviorEngine.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarDropletMotion.swift
         Sources/Vorssaint/Services/Notch/NotchFileToolsSupport.swift
         Sources/Vorssaint/Services/Notch/NotchDownloadSupport.swift
@@ -828,6 +833,10 @@ fi
 if [[ -d Resources/Images ]]; then
     mkdir -p "$STAGE/Contents/Resources/Images"
     cp Resources/Images/* "$STAGE/Contents/Resources/Images/"
+fi
+if [[ -d Resources/CharacterPacks ]]; then
+    mkdir -p "$STAGE/Contents/Resources/CharacterPacks"
+    cp -R Resources/CharacterPacks/* "$STAGE/Contents/Resources/CharacterPacks/"
 fi
 xattr -c -r "$STAGE" 2>/dev/null || true
 

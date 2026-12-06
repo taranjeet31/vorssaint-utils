@@ -5804,6 +5804,7 @@ extension NotchService {
         if mascotRestsInView {
             let event = NotchMascotReactionEvent(id: UUID(), reaction: pending.reaction, start: now)
             mascotReaction = event
+            DesktopCompanionBridge.shared.onSystemReaction(pending.reaction)
             // Standing in the window's own layer as it steps into a notice or
             // back out, it plays the reaction there too, in step with the one
             // the strip shows once the island settles.

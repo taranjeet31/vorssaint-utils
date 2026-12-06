@@ -18,6 +18,13 @@ enum DesktopCompanionTests {
         pointerAvoidanceAndRetreat(suite)
         mediaClassificationAndTransitions(suite)
         actionPlannerAndAccessories(suite)
+        characterPackValidationAndRegistry(suite)
+        companionBehaviorSchedulerAndPriorities(suite)
+        poseMixerAndAnimationContinuity(suite)
+        syntheticCharacterIndependence(suite)
+        baymaxAndBatmanPacksAndValidation(suite)
+        presentationControllerAndReversal(suite)
+        compactDesktopAndSingleModeCompatibility(suite)
     }
 
     private static func preferencesAndLocalization(_ suite: TestSuite) {
@@ -528,5 +535,443 @@ enum DesktopCompanionTests {
             suite.expect(spec.duration > 0 && spec.visibleBounds.width > 0 && spec.visibleBounds.height > 0,
                          "effect \(kind.rawValue) has bounded duration and visible bounds")
         }
+    }
+
+    private static func characterPackValidationAndRegistry(_ suite: TestSuite) {
+        let claudeURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Resources/CharacterPacks/Claude/character.json")
+        if let claudePack = try? CharacterPackLoader.load(from: claudeURL) {
+            suite.expect(claudePack.id == "claude" && claudePack.artStyle == .pixel,
+                         "Claude character pack loads and validates cleanly")
+            suite.expect(claudePack.clips.count >= 15 && claudePack.props.count >= 20,
+                         "Claude pack includes full clip and pixel prop libraries")
+            suite.expect(claudePack.expressions.count >= 19,
+                         "Claude pack includes all 19 pixel expressions")
+            suite.expect(claudePack.resolveClip(for: .investigate).id == "detective" || claudePack.resolveClip(for: .investigate).id == "investigate",
+                         "Claude pack resolves investigate intent")
+        } else {
+            suite.expect(false, "Claude character pack at \(claudeURL.path) must load and validate")
+        }
+
+        // Unsupported schema version
+        let badSchema = CharacterPack(
+            schemaVersion: 99, id: "bad", name: "Bad", description: "", version: "1",
+            artStyle: .pixel, canvasSize: [64, 64], pixelGridSize: 4, supportedSizes: nil,
+            capabilities: CharacterCapabilities(), traits: .balanced,
+            rig: RigNode(id: "root"), anchors: [:], expressions: [:],
+            clips: [AnimationClip(id: "idle", duration: 1, loop: true, keys: [
+                AnimationKey(time: 0, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+                AnimationKey(time: 1, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+            ])],
+            props: [], bindings: [:], eventMappings: nil, behaviors: [], fallbacks: nil,
+            palettes: nil, transition: nil, usesBuiltInVectorRig: false
+        )
+        do {
+            try CharacterPackValidator.validate(badSchema)
+            suite.expect(false, "unsupported schema version must throw")
+        } catch let error as CharacterPackValidationError {
+            suite.expect(error == .unsupportedSchemaVersion(99), "detects unsupported schema version")
+        } catch {
+            suite.expect(false, "unexpected error type: \(error)")
+        }
+
+        // Duplicate rig IDs
+        let dupRig = CharacterPack(
+            schemaVersion: 1, id: "dup", name: "Dup", description: "", version: "1",
+            artStyle: .pixel, canvasSize: [64, 64], pixelGridSize: 4, supportedSizes: nil,
+            capabilities: CharacterCapabilities(), traits: .balanced,
+            rig: RigNode(id: "root", children: [RigNode(id: "arm"), RigNode(id: "arm")]),
+            anchors: [:], expressions: [:],
+            clips: [AnimationClip(id: "idle", duration: 1, loop: true, keys: [
+                AnimationKey(time: 0, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+                AnimationKey(time: 1, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+            ])],
+            props: [], bindings: [:], eventMappings: nil, behaviors: [], fallbacks: nil,
+            palettes: nil, transition: nil, usesBuiltInVectorRig: false
+        )
+        do {
+            try CharacterPackValidator.validate(dupRig)
+            suite.expect(false, "duplicate rig IDs must throw")
+        } catch let error as CharacterPackValidationError {
+            suite.expect(error == .duplicateRigNodeID("arm"), "detects duplicate rig node ID")
+        } catch {
+            suite.expect(false, "unexpected error type")
+        }
+
+        // Non-finite keyframe pose
+        let badPose = CharacterPack(
+            schemaVersion: 1, id: "nan", name: "NaN", description: "", version: "1",
+            artStyle: .pixel, canvasSize: [64, 64], pixelGridSize: 4, supportedSizes: nil,
+            capabilities: CharacterCapabilities(), traits: .balanced,
+            rig: RigNode(id: "root"), anchors: [:], expressions: [:],
+            clips: [AnimationClip(id: "idle", duration: 1, loop: true, keys: [
+                AnimationKey(time: 0, pose: ["root": [Double.nan, 0, 0, 1, 1, 1]]),
+                AnimationKey(time: 1, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+            ])],
+            props: [], bindings: [:], eventMappings: nil, behaviors: [], fallbacks: nil,
+            palettes: nil, transition: nil, usesBuiltInVectorRig: false
+        )
+        do {
+            try CharacterPackValidator.validate(badPose)
+            suite.expect(false, "non-finite pose tuple must throw")
+        } catch let error as CharacterPackValidationError {
+            suite.expect(error == .invalidPoseTuple(clip: "idle", layer: "root"), "detects non-finite pose tuple")
+        } catch {
+            suite.expect(false, "unexpected error type")
+        }
+
+        // Invalid accessory attachment
+        let badProp = CharacterPack(
+            schemaVersion: 1, id: "prop", name: "Prop", description: "", version: "1",
+            artStyle: .pixel, canvasSize: [64, 64], pixelGridSize: 4, supportedSizes: nil,
+            capabilities: CharacterCapabilities(), traits: .balanced,
+            rig: RigNode(id: "root"), anchors: [:], expressions: [:],
+            clips: [AnimationClip(id: "idle", duration: 1, loop: true, keys: [
+                AnimationKey(time: 0, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+                AnimationKey(time: 1, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+            ])],
+            props: [AccessoryDefinition(id: "hat", attachTo: "missingBone")],
+            bindings: [:], eventMappings: nil, behaviors: [], fallbacks: nil,
+            palettes: nil, transition: nil, usesBuiltInVectorRig: false
+        )
+        do {
+            try CharacterPackValidator.validate(badProp)
+            suite.expect(false, "invalid accessory attachment must throw")
+        } catch let error as CharacterPackValidationError {
+            suite.expect(error == .invalidAccessoryAttachment(accessory: "hat", target: "missingBone"),
+                         "detects invalid accessory attachment")
+        } catch {
+            suite.expect(false, "unexpected error type")
+        }
+    }
+
+    private static func companionBehaviorSchedulerAndPriorities(_ suite: TestSuite) {
+        let pack = CharacterRegistry.shared.pack(id: "claude") ?? CharacterRegistry.builtInMascotPack()
+        var engineA = CompanionBehaviorEngine(pack: pack, seed: 777)
+        var engineB = CompanionBehaviorEngine(pack: pack, seed: 777)
+        var ctx = CompanionEnvironmentContext()
+        ctx.hasEligibleWindows = true
+
+        // Deterministic seeded scheduling
+        let dA1 = engineA.update(at: 100, context: ctx)
+        let dB1 = engineB.update(at: 100, context: ctx)
+        let dA2 = engineA.update(at: 180, context: ctx)
+        let dB2 = engineB.update(at: 180, context: ctx)
+        suite.expect(dA1 == dB1 && dA2 == dB2, "seeded behavior scheduling is deterministic")
+
+        // Pointer threat overrides everything except lifecycle safety
+        ctx.pointerThreat = true
+        let yieldDecision = engineA.update(at: 181, context: ctx)
+        suite.expect(yieldDecision.intent == .yield && yieldDecision.priority == .inputSafety && yieldDecision.ignoresMouseEvents,
+                     "pointer threat preempts immediately while keeping click-through safety")
+
+        // Screen lock overrides pointer threat
+        ctx.isScreenLocked = true
+        let lockDecision = engineA.update(at: 182, context: ctx)
+        suite.expect(lockDecision.hidden && lockDecision.priority == .lifecycleSafety && lockDecision.ignoresMouseEvents,
+                     "screen lock hides companion and releases input capture")
+
+        // Quiet mode forces home idle
+        ctx.isScreenLocked = false
+        ctx.pointerThreat = false
+        ctx.isQuietMode = true
+        let quietDecision = engineA.update(at: 185, context: ctx)
+        suite.expect(quietDecision.intent == .idle && quietDecision.destination == .home && quietDecision.priority == .quietPolicy,
+                     "quiet mode keeps companion at home")
+
+        // System event deduplication
+        ctx.isQuietMode = false
+        let sys1 = engineA.update(at: 200, context: ctx, events: [.downloadCompleted])
+        let sys2 = engineA.update(at: 201, context: ctx, events: [.downloadCompleted])
+        suite.expect(sys1.intent == .celebrate && sys2.generation == sys1.generation,
+                     "duplicate rapid system events are deduplicated")
+
+        // Media transitions
+        ctx.mediaKind = .music
+        let musicDecision = engineA.update(at: 220, context: ctx)
+        suite.expect(musicDecision.intent == .music && musicDecision.priority == .mediaReaction,
+                     "music playback triggers music reaction")
+        ctx.mediaKind = .none
+        let stopDecision = engineA.update(at: 221, context: ctx)
+        suite.expect(stopDecision.intent == .settle, "stopping media settles companion")
+    }
+
+    private static func poseMixerAndAnimationContinuity(_ suite: TestSuite) {
+        // 1. Vector character smooth interruption continuity
+        let vectorPack = CharacterPack(
+            schemaVersion: 1, id: "vec-test", name: "Vec", description: "", version: "1",
+            artStyle: .vector, canvasSize: [100, 100], pixelGridSize: nil, supportedSizes: nil,
+            capabilities: CharacterCapabilities(supportsSteppedAnimation: false), traits: .balanced,
+            rig: RigNode(id: "root"), anchors: [:], expressions: [:],
+            clips: [
+                AnimationClip(id: "idle", duration: 1.0, loop: true, keys: [
+                    AnimationKey(time: 0, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+                    AnimationKey(time: 1, pose: ["root": [20, 0, 0, 1, 1, 1]]),
+                ]),
+                AnimationClip(id: "hop", duration: 1.0, loop: false, keys: [
+                    AnimationKey(time: 0, pose: ["root": [0, -10, 0, 1, 1, 1]]),
+                    AnimationKey(time: 1, pose: ["root": [0, 0, 0, 1, 1, 1]]),
+                ]),
+            ],
+            props: [], bindings: [:], eventMappings: nil, behaviors: [], fallbacks: nil,
+            palettes: nil, transition: CharacterTransitionConfig(blendSeconds: 0.2, yieldSeconds: 0.1, interpolation: "smooth"),
+            usesBuiltInVectorRig: false
+        )
+        var vecMixer = CompanionPoseMixer(pack: vectorPack, at: 0)
+        let midIdle = vecMixer.sample(at: 0.5).pose["root"]![0]
+        suite.expect(midIdle > 5 && midIdle < 15, "vector clip interpolates smoothly")
+        _ = vecMixer.play("hop", at: 0.5)
+        let interruptStart = vecMixer.sample(at: 0.5).pose["root"]![0]
+        suite.expect(abs(interruptStart - midIdle) < 0.001, "interrupted vector animation preserves current pose")
+
+        // 2. Pixel character stepped sampling + accessory cleanup + reduced motion
+        if let claudePack = CharacterRegistry.shared.pack(id: "claude") {
+            var pixMixer = CompanionPoseMixer(pack: claudePack, at: 0)
+            var completedClip: String?
+            pixMixer.onClipCompleted = { completedClip = $0 }
+            _ = pixMixer.play("code", at: 0)
+            _ = pixMixer.sample(at: 0.2)
+            suite.expect(pixMixer.activeAccessories.contains("prop_laptop"), "code activity shows laptop accessory")
+            _ = pixMixer.play("yield", at: 0.3)
+            let yieldSample = pixMixer.sample(at: 0.35)
+            suite.expect((yieldSample.pose["prop_laptop"]?[5] ?? 1) == 0, "interrupting code cleans up laptop accessory")
+            _ = pixMixer.sample(at: 1.5)
+            suite.expect(completedClip == "yield", "one-shot clip fires completion callback")
+
+            let reduced = pixMixer.sample(at: 1.6, reducedMotion: true)
+            suite.expect(!reduced.expression.isBlinking, "reduced motion suppresses automatic blinking")
+        }
+    }
+
+    private static func syntheticCharacterIndependence(_ suite: TestSuite) {
+        // Synthetic character with completely different anatomy (stem + leafL + leafR, no arms/legs/eyes)
+        let sprout = CharacterPack(
+            schemaVersion: 1, id: "sprout-test", name: "Sprout", description: "Synthetic plant", version: "1",
+            artStyle: .vector, canvasSize: [80, 80], pixelGridSize: nil, supportedSizes: nil,
+            capabilities: CharacterCapabilities(locomotion: ["hop"], expressions: ["neutral", "happy"], supportsAccessories: false),
+            traits: CharacterPersonalityTraits(energy: 0.4, curiosity: 0.9, affection: 0.8, playfulness: 0.5,
+                                               independence: 0.6, sociability: 0.7, patience: 0.8, restfulness: 0.7),
+            rig: RigNode(id: "root", children: [
+                RigNode(id: "stem", children: [RigNode(id: "leafL"), RigNode(id: "leafR")]),
+            ]),
+            anchors: ["ground": [40, 76]],
+            expressions: [:],
+            clips: [
+                AnimationClip(id: "idle", duration: 2.0, loop: true, keys: [
+                    AnimationKey(time: 0, pose: ["stem": [0, 0, -2, 1, 1, 1]]),
+                    AnimationKey(time: 1, pose: ["stem": [0, 0, 2, 1, 1, 1]]),
+                ]),
+                AnimationClip(id: "sway", duration: 1.0, loop: false, keys: [
+                    AnimationKey(time: 0, pose: ["leafL": [0, 0, -10, 1, 1, 1], "leafR": [0, 0, 10, 1, 1, 1]]),
+                    AnimationKey(time: 1, pose: ["leafL": [0, 0, 0, 1, 1, 1], "leafR": [0, 0, 0, 1, 1, 1]]),
+                ]),
+            ],
+            props: [],
+            bindings: ["greet": "sway", "music": "sway"],
+            eventMappings: nil,
+            behaviors: [
+                BehaviorDefinition(identifier: "photosynthesize", semanticIntent: "greet",
+                                   weight: 1.0, cooldown: 10, minimumDuration: 1, maximumDuration: 2,
+                                   activityAction: "sway"),
+            ],
+            fallbacks: nil, palettes: nil, transition: nil, usesBuiltInVectorRig: false
+        )
+
+        let registry = CharacterRegistry()
+        suite.expect(registry.register(sprout, visibility: .testOnly), "synthetic character registers as testOnly")
+        suite.expect(!registry.productionCharacters.contains(where: { $0.id == "sprout-test" }),
+                     "testOnly synthetic character is excluded from production character selector")
+
+        var engine = CompanionBehaviorEngine(pack: sprout, seed: 123)
+        var ctx = CompanionEnvironmentContext()
+        ctx.mediaKind = .music
+        let decision = engine.update(at: 10, context: ctx)
+        suite.expect(decision.clipID == "sway", "engine resolves shared music intent to synthetic character's sway clip")
+
+        var mixer = CompanionPoseMixer(pack: sprout, at: 10)
+        _ = mixer.play(decision.clipID, at: 10)
+        let pose = mixer.sample(at: 10.25).pose
+        suite.expect(pose["leafL"] != nil && pose["leafR"] != nil, "mixer animates synthetic plant anatomy")
+    }
+
+    private static func baymaxAndBatmanPacksAndValidation(_ suite: TestSuite) {
+        let registry = CharacterRegistry.shared
+        guard let baymax = registry.pack(id: "baymax"),
+              let batman = registry.pack(id: "batman"),
+              let claude = registry.pack(id: "claude") else {
+            suite.expect(false, "registry loads claude, baymax, and batman packs")
+            return
+        }
+
+        suite.expect(baymax.isFrameBased && baymax.supportsMultiModePresentation,
+                     "Baymax loads as frame-based multi-mode pack")
+        suite.expect(batman.isFrameBased && batman.supportsMultiModePresentation,
+                     "Batman loads as frame-based multi-mode pack")
+        suite.expect(!claude.isFrameBased && !claude.supportsMultiModePresentation,
+                     "Claude remains articulated single-mode pack")
+
+        suite.expect(baymax.allClipIDs.count == 16, "Baymax has all 16 clips")
+        suite.expect(batman.allClipIDs.count == 16, "Batman has all 16 clips")
+
+        suite.expect(baymax.frameClip("expand")?.durationMs == 1020 && baymax.frameClip("expand")?.frames.count == 15,
+                     "Baymax expand is 1020ms across 15 authored frames")
+        suite.expect(batman.frameClip("expand")?.durationMs == 834 && batman.frameClip("expand")?.frames.count == 15,
+                     "Batman expand is 834ms across 15 authored frames")
+
+        // Verify exact reverse-frame ordering & endpoint correspondence
+        if let bExp = baymax.frameClip("expand"), let bCol = baymax.frameClip("collapse") {
+            suite.expect(bExp.frames.count == bCol.frames.count, "Baymax expand/collapse frame counts match")
+            let firstExp = bExp.frames.first?.file.split(separator: "/").last
+            let lastCol = bCol.frames.last?.file.split(separator: "/").last
+            suite.expect(firstExp == "00.svg" && lastCol == "14.svg", "Baymax expand/collapse endpoints valid")
+        }
+
+        // Semantic bindings
+        suite.expect(baymax.resolveIntentName(for: .pet) == "hug", "Baymax pet resolves to hug")
+        suite.expect(baymax.resolveIntentName(for: .lowBattery) == "low-battery", "Baymax lowBattery resolves to low-battery")
+        suite.expect(batman.resolveIntentName(for: .pet) == "greet", "Batman pet resolves to greet")
+        suite.expect(batman.resolveIntentName(for: .grapple) == "grapple", "Batman grapple resolves to grapple")
+        suite.expect(batman.resolveIntentName(for: .glide) == "glide", "Batman glide resolves to glide")
+        suite.expect(batman.resolveIntentName(for: .perch) == "perch", "Batman perch resolves to perch")
+
+        // Personality traits
+        suite.expect(abs(baymax.traits.energy - 0.32) < 0.001 && abs(baymax.traits.affection - 0.90) < 0.001,
+                     "Baymax personality matches specification")
+        suite.expect(abs(batman.traits.energy - 0.72) < 0.001 && abs(batman.traits.curiosity - 0.82) < 0.001,
+                     "Batman personality matches specification")
+
+        // Invalid frame-based pack fails gracefully
+        let invalidJSON = """
+        {
+          "id": "broken",
+          "name": "Broken",
+          "artStyle": "pixel",
+          "logicalCanvas": [64, 64],
+          "traits": { "energy": 0.5, "curiosity": 0.5, "affection": 0.5 },
+          "clips": {
+            "walk": { "durationMs": 0, "loop": true, "frames": [] }
+          }
+        }
+        """.data(using: .utf8)!
+        do {
+            _ = try CharacterPackLoader.load(from: invalidJSON)
+            suite.expect(false, "invalid frame pack should throw validation error")
+        } catch {
+            suite.expect(true, "invalid frame pack fails gracefully without crashing")
+        }
+    }
+
+    private static func presentationControllerAndReversal(_ suite: TestSuite) {
+        guard let baymax = CharacterRegistry.shared.pack(id: "baymax") else { return }
+        var ctrl = CompanionPresentationController(pack: baymax, at: 0)
+        suite.expect(ctrl.state == .face, "Baymax starts in face presentation state")
+
+        // Request body expansion with pending intent
+        let startOutcome = ctrl.requestMode(.body, at: 1.0, reducedMotion: false, pendingIntent: .flower, explicit: true)
+        suite.expect(!startOutcome.completed && ctrl.state == .expanding && ctrl.currentFrameIndex == 0,
+                     "expand starts at frame 0 in expanding state")
+        let initialGen = ctrl.transitionGeneration
+
+        // Repeated request for .body must NOT restart transition
+        let repeated = ctrl.requestMode(.body, at: 1.1, reducedMotion: false, explicit: true)
+        suite.expect(!repeated.completed && ctrl.transitionGeneration == initialGen,
+                     "repeated expand request does not restart transition")
+
+        // Advance partway (~400ms into 1020ms expand)
+        _ = ctrl.advance(dtSeconds: 0.40, at: 1.4)
+        let midIndex = ctrl.currentFrameIndex
+        suite.expect(midIndex > 0 && midIndex < 14 && ctrl.state == .expanding,
+                     "expand advances through authored frame timings")
+
+        // Mid-transition reversal: request .face while expanding
+        let reverseOutcome = ctrl.requestMode(.face, at: 1.4, reducedMotion: false, explicit: true)
+        suite.expect(!reverseOutcome.completed && ctrl.state == .collapsing,
+                     "mid-expand collapse reverses into collapsing state")
+        suite.expect(ctrl.currentFrameIndex == 14 - midIndex,
+                     "reversal mirrors exact current frame index instead of restarting")
+        let reverseGen = ctrl.transitionGeneration
+
+        // Stale completion with old generation is ignored
+        suite.expect(ctrl.completeIfMatching(generation: initialGen, at: 1.5) == nil,
+                     "stale transition generation completion is ignored")
+
+        // Advance collapse to completion
+        var settled: CompanionPresentationTransitionOutcome?
+        for step in 1...15 {
+            if let out = ctrl.advance(dtSeconds: 0.1, at: 1.4 + Double(step) * 0.1) {
+                settled = out
+                break
+            }
+        }
+        suite.expect(settled?.completed == true && settled?.settledMode == .face && settled?.generation == reverseGen,
+                     "reversed collapse settles cleanly in face mode")
+
+        // Complete expand + pending action executes once
+        _ = ctrl.requestMode(.body, at: 5.0, reducedMotion: false, pendingIntent: .hug, explicit: true)
+        var expandDone: CompanionPresentationTransitionOutcome?
+        for step in 1...20 {
+            if let out = ctrl.advance(dtSeconds: 0.08, at: 5.0 + Double(step) * 0.08) {
+                expandDone = out
+                break
+            }
+        }
+        suite.expect(expandDone?.completed == true && expandDone?.settledMode == .body && expandDone?.pendingIntent == .hug,
+                     "expand completes and delivers pending intent once")
+        suite.expect(ctrl.pendingIntent == nil, "pending intent cleared after delivery")
+
+        // Minimum body dwell blocks non-explicit collapse until 12s elapsed
+        let earlyCollapse = ctrl.requestMode(.face, at: 10.0, reducedMotion: false, explicit: false)
+        suite.expect(!earlyCollapse.completed && ctrl.state == .body,
+                     "non-explicit collapse blocked before Baymax 12s minimum dwell")
+        let explicitCollapse = ctrl.requestMode(.face, at: 10.0, reducedMotion: false, explicit: true)
+        suite.expect(ctrl.state == .collapsing && !explicitCollapse.completed,
+                     "explicit dock bypasses minimum dwell")
+
+        // Reduced motion swaps immediately
+        let rmOutcome = ctrl.requestMode(.body, at: 11.0, reducedMotion: true, pendingIntent: .flower, explicit: true)
+        suite.expect(rmOutcome.completed && ctrl.state == .body && rmOutcome.pendingIntent == .flower,
+                     "Reduced Motion swaps presentation mode immediately")
+
+        // Safety preemption
+        _ = ctrl.requestMode(.face, at: 30.0, reducedMotion: false, explicit: true)
+        ctrl.preemptForSafety(resetToFace: true, at: 30.1)
+        suite.expect(ctrl.state == .face && ctrl.pendingIntent == nil,
+                     "safety preemption cancels transition and resets to face")
+    }
+
+    private static func compactDesktopAndSingleModeCompatibility(_ suite: TestSuite) {
+        suite.expect(Defaults.registeredDefaults[DefaultsKey.notchMascotDesktopCompactEnabled] as? Bool == false,
+                     "compact desktop presentation defaults to disabled")
+
+        guard let baymax = CharacterRegistry.shared.pack(id: "baymax"),
+              let batman = CharacterRegistry.shared.pack(id: "batman"),
+              let claude = CharacterRegistry.shared.pack(id: "claude") else { return }
+
+        var bCtrl = CompanionPresentationController(pack: baymax, at: 0)
+        _ = bCtrl.requestMode(.body, at: 10.0, reducedMotion: true, explicit: true)
+        bCtrl.updateQuietRestTracking(at: 10.0, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false)
+        suite.expect(!bCtrl.isEligibleForCompactDesktopCollapse(at: 50.0, compactDesktopEnabled: true, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false),
+                     "Baymax not eligible for compact desktop before 45s")
+        suite.expect(bCtrl.isEligibleForCompactDesktopCollapse(at: 55.1, compactDesktopEnabled: true, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false),
+                     "Baymax eligible for compact desktop after 45s quiet rest")
+        suite.expect(!bCtrl.isEligibleForCompactDesktopCollapse(at: 55.1, compactDesktopEnabled: false, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false),
+                     "compact desktop disabled setting prevents collapse")
+        suite.expect(!bCtrl.isEligibleForCompactDesktopCollapse(at: 55.1, compactDesktopEnabled: true, isStationaryAtSafeAnchor: false, isIncompatibleActivity: false),
+                     "compact desktop blocked when not at safe stationary anchor")
+
+        var batCtrl = CompanionPresentationController(pack: batman, at: 0)
+        _ = batCtrl.requestMode(.body, at: 10.0, reducedMotion: true, explicit: true)
+        batCtrl.updateQuietRestTracking(at: 10.0, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false)
+        suite.expect(!batCtrl.isEligibleForCompactDesktopCollapse(at: 60.0, compactDesktopEnabled: true, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false),
+                     "Batman not eligible for compact desktop before 60s")
+        suite.expect(batCtrl.isEligibleForCompactDesktopCollapse(at: 70.1, compactDesktopEnabled: true, isStationaryAtSafeAnchor: true, isIncompatibleActivity: false),
+                     "Batman eligible for compact desktop after 60s quiet rest")
+
+        // Single-mode character compatibility
+        var claudeCtrl = CompanionPresentationController(pack: claude, at: 0)
+        suite.expect(claudeCtrl.state == .body, "single-mode Claude stays in body mode")
+        let claudeOut = claudeCtrl.requestMode(.face, at: 5.0, reducedMotion: false, pendingIntent: .idle, explicit: true)
+        suite.expect(claudeOut.completed && claudeCtrl.state == .body,
+                     "single-mode character ignores face-to-body transitions cleanly")
     }
 }
