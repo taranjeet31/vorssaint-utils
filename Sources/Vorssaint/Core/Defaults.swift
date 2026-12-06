@@ -1034,6 +1034,18 @@ enum DefaultsKey {
     static let notchMascotDesktopEnabled = "notchMascotDesktopEnabled" // opt-in desktop exploration
     static let notchMascotDesktopSize = "notchMascotDesktopSize" // DesktopCompanionSize.rawValue
     static let notchMascotDesktopSpeed = "notchMascotDesktopSpeed" // DesktopCompanionSpeed.rawValue
+    static let notchMascotDesktopAutonomousRoaming = "notchMascotDesktopAutonomousRoaming"
+    static let notchMascotDesktopPersonality = "notchMascotDesktopPersonality" // DesktopCompanionPersonality.rawValue
+    static let notchMascotDesktopExplorationFrequency = "notchMascotDesktopExplorationFrequency" // DesktopCompanionExplorationFrequency.rawValue
+    static let notchMascotDesktopDisplayMode = "notchMascotDesktopDisplayMode" // DesktopCompanionDisplayMode.rawValue
+    static let notchMascotDesktopPinnedDisplayID = "notchMascotDesktopPinnedDisplayID"
+    static let notchMascotDesktopInvestigateWindows = "notchMascotDesktopInvestigateWindows"
+    static let notchMascotDesktopRestOnWindowEdges = "notchMascotDesktopRestOnWindowEdges"
+    static let notchMascotDesktopAvoidPointer = "notchMascotDesktopAvoidPointer"
+    static let notchMascotDesktopReactToMusic = "notchMascotDesktopReactToMusic"
+    static let notchMascotDesktopReactToVideos = "notchMascotDesktopReactToVideos"
+    static let notchMascotDesktopShowAccessories = "notchMascotDesktopShowAccessories"
+    static let notchMascotDesktopRoamingPaused = "notchMascotDesktopRoamingPaused"
     static let notchCommandBar = "notchCommandBar" // the Command Bar comes out of the island
     static let notchCommandBarStyle = "notchCommandBarStyle" // NotchCommandBarStyle.rawValue
     // Legacy inverse preference; the explicit visibility switch supersedes it.
@@ -1659,6 +1671,18 @@ enum Defaults {
         DefaultsKey.notchMascotDesktopEnabled: false,
         DefaultsKey.notchMascotDesktopSize: DesktopCompanionSize.medium.rawValue,
         DefaultsKey.notchMascotDesktopSpeed: DesktopCompanionSpeed.normal.rawValue,
+        DefaultsKey.notchMascotDesktopAutonomousRoaming: true,
+        DefaultsKey.notchMascotDesktopPersonality: DesktopCompanionPersonality.balanced.rawValue,
+        DefaultsKey.notchMascotDesktopExplorationFrequency: DesktopCompanionExplorationFrequency.normal.rawValue,
+        DefaultsKey.notchMascotDesktopDisplayMode: DesktopCompanionDisplayMode.followActive.rawValue,
+        DefaultsKey.notchMascotDesktopPinnedDisplayID: 0,
+        DefaultsKey.notchMascotDesktopInvestigateWindows: true,
+        DefaultsKey.notchMascotDesktopRestOnWindowEdges: true,
+        DefaultsKey.notchMascotDesktopAvoidPointer: true,
+        DefaultsKey.notchMascotDesktopReactToMusic: true,
+        DefaultsKey.notchMascotDesktopReactToVideos: true,
+        DefaultsKey.notchMascotDesktopShowAccessories: true,
+        DefaultsKey.notchMascotDesktopRoamingPaused: false,
         DefaultsKey.notchCommandBar: true,
         DefaultsKey.notchCommandBarStyle: NotchCommandBarStyle.droplet.rawValue,
         DefaultsKey.notchHideInCaptures: false,

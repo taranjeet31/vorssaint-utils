@@ -14,6 +14,7 @@ final class DesktopCompanionPanel: NSPanel {
 final class DesktopCompanionPanelHost: NSObject {
     let panel: DesktopCompanionPanel
     private let hostView: NotchMascotHostView
+    private let effectsLayer = DesktopCompanionEffectsLayer()
 
     private var currentCenter: CGPoint = .zero
     private var panelExtent: CGFloat = DesktopCompanionSize.medium.panelExtent
@@ -48,6 +49,8 @@ final class DesktopCompanionPanelHost: NSObject {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.contentView = hostView
+        hostView.wantsLayer = true
+        hostView.layer?.addSublayer(effectsLayer)
     }
 
     deinit {
@@ -134,8 +137,71 @@ final class DesktopCompanionPanelHost: NSObject {
         displayLink = link
     }
 
+    func setExplicitInteractionMode(_ enabled: Bool) {
+        panel.ignoresMouseEvents = !enabled
+    }
+
+    func setTemporaryFade(_ faded: Bool, reduceMotion: Bool) {
+        let targetAlpha: CGFloat = faded ? 0.14 : 1.0
+        guard panel.alphaValue != targetAlpha else { return }
+        if reduceMotion {
+            panel.alphaValue = targetAlpha
+        } else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = faded ? 0.16 : 0.24
+                panel.animator().alphaValue = targetAlpha
+            }
+        }
+    }
+
+    func playEffect(_ kind: DesktopCompanionEffectKind,
+                    palette: NotchMascotPalette,
+                    reduceMotion: Bool) {
+        guard panel.isVisible else { return }
+        let localCenter = DesktopCompanionEnvironment.screenToPanelLocal(currentCenter, panelFrame: panel.frame)
+        effectsLayer.frame = hostView.bounds
+        effectsLayer.contentsScale = backingScale
+        effectsLayer.playEffect(kind, around: localCenter, characterSize: characterSize,
+                                palette: palette, reduceMotion: reduceMotion)
+    }
+
+    func clearEffects() {
+        effectsLayer.clearAllEffects()
+    }
+
+    func playGesture(_ gesture: DesktopCompanionGesture, reduceMotion: Bool) {
+        guard panel.isVisible else { return }
+        switch gesture {
+        case .curiousTilt, .thinking:
+            hostView.mascot.play(.glance)
+            if !reduceMotion {
+                hostView.mascot.attend(to: CGPoint(x: 0.08, y: -0.02), hold: 0.9)
+            }
+        case .surprisedGlance:
+            hostView.mascot.play(.glance)
+        case .happyBounce, .gentleDance, .wakeUp:
+            hostView.mascot.play(.celebrate)
+        case .watchingPose, .listeningPose:
+            hostView.mascot.attend(to: CGPoint(x: 0.04, y: 0.02), hold: 1.4)
+        case .sleepyStretch, .yawn:
+            hostView.mascot.lookAhead()
+        case .peek:
+            hostView.mascot.play(.glance)
+        case .wobble:
+            if !reduceMotion {
+                let wobble = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+                wobble.values = [0, -0.14, 0.14, -0.08, 0.06, 0]
+                wobble.keyTimes = [0, 0.2, 0.45, 0.68, 0.85, 1]
+                wobble.duration = 0.55
+                hostView.mascot.root.add(wobble, forKey: "wobble")
+            }
+        }
+    }
+
     func hide() {
         stopMotionDriver()
+        clearEffects()
+        panel.alphaValue = 1.0
         hostView.mascot.reset(to: .idle)
         hostView.configure(look: hostView.mascot.look, size: characterSize, mood: .idle,
                            idles: false, reduceMotion: true, animated: false)
@@ -186,6 +252,8 @@ final class DesktopCompanionPanelHost: NSObject {
         }
         let localCenter = DesktopCompanionEnvironment.screenToPanelLocal(center, panelFrame: frame)
         hostView.place(at: localCenter, visible: nil)
+        effectsLayer.frame = hostView.bounds
+        effectsLayer.contentsScale = backingScale
     }
 
     private func playRigCue(for spec: DesktopCompanionMotionSpec, reduceMotion: Bool) {
@@ -203,12 +271,21 @@ final class DesktopCompanionPanelHost: NSObject {
             hostView.mascot.attend(to: CGPoint(x: gazeX, y: gazeY), hold: max(0.25, spec.duration * 0.7))
         }
         switch spec.action {
-        case .hop:
+        case .hop, .doubleHop:
             hostView.mascot.play(.celebrate)
+        case .roll:
+            hostView.mascot.play(.celebrate)
+            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+            spin.fromValue = 0
+            spin.toValue = dx >= 0 ? Double.pi * 2 : -Double.pi * 2
+            spin.duration = max(0.35, spec.duration * 0.85)
+            spin.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            hostView.mascot.root.add(spin, forKey: "roll")
         case .peek:
             hostView.mascot.play(.glance)
-        case .float:
-            // Subtle tilt/stretch via rig's existing celebrate/pop or gaze.
+        case .sidestep:
+            hostView.mascot.play(.glance)
+        case .float, .glide:
             break
         case .returnHome:
             hostView.mascot.lookAhead()

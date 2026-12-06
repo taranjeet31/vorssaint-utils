@@ -566,6 +566,162 @@ struct DesktopCompanionStrings {
     let actionFloat: String
     let actionHop: String
     let actionPeek: String
+    let autonomousRoaming: String
+    let personality: String
+    let personalityQuiet: String
+    let personalityBalanced: String
+    let personalityPlayful: String
+    let explorationFrequency: String
+    let frequencyRare: String
+    let frequencyNormal: String
+    let frequencyFrequent: String
+    let displayBehavior: String
+    let displayFollowActive: String
+    let displayExploreAll: String
+    let displayPrimaryOnly: String
+    let displayPinned: String
+    let investigateWindows: String
+    let restOnWindowEdges: String
+    let avoidPointer: String
+    let reactToMusic: String
+    let reactToVideos: String
+    let showAccessories: String
+    let stayHere: String
+    let pauseRoaming: String
+    let resumeRoaming: String
+    let previewEffects: String
+    let effectMusic: String
+    let effectVideo: String
+    let effectCurious: String
+    let effectSurprised: String
+    let effectStars: String
+    let effectHearts: String
+    let effectSleep: String
+
+    init(
+        title: String, enable: String, enableHint: String,
+        exploreDesktop: String, returnHome: String,
+        companionSize: String, sizeSmall: String, sizeMedium: String, sizeLarge: String,
+        movementSpeed: String, speedSlow: String, speedNormal: String, speedFast: String,
+        playAnimation: String, actionFloat: String, actionHop: String, actionPeek: String,
+        autonomousRoaming: String = "Autonomous roaming",
+        personality: String = "Personality",
+        personalityQuiet: String = "Quiet",
+        personalityBalanced: String = "Balanced",
+        personalityPlayful: String = "Playful",
+        explorationFrequency: String = "Exploration frequency",
+        frequencyRare: String = "Rarely",
+        frequencyNormal: String = "Sometimes",
+        frequencyFrequent: String = "Often",
+        displayBehavior: String = "Display behavior",
+        displayFollowActive: String = "Follow active display",
+        displayExploreAll: String = "Explore all displays",
+        displayPrimaryOnly: String = "Primary display only",
+        displayPinned: String = "Pinned display",
+        investigateWindows: String = "Investigate new windows",
+        restOnWindowEdges: String = "Rest on window edges",
+        avoidPointer: String = "Avoid pointer",
+        reactToMusic: String = "React to music",
+        reactToVideos: String = "React to videos",
+        showAccessories: String = "Show contextual accessories",
+        stayHere: String = "Stay here",
+        pauseRoaming: String = "Pause roaming",
+        resumeRoaming: String = "Resume roaming",
+        previewEffects: String = "Preview reaction",
+        effectMusic: String = "Music",
+        effectVideo: String = "Video",
+        effectCurious: String = "Curious",
+        effectSurprised: String = "Surprised",
+        effectStars: String = "Stars",
+        effectHearts: String = "Hearts",
+        effectSleep: String = "Sleepy"
+    ) {
+        self.title = title
+        self.enable = enable
+        self.enableHint = enableHint
+        self.exploreDesktop = exploreDesktop
+        self.returnHome = returnHome
+        self.companionSize = companionSize
+        self.sizeSmall = sizeSmall
+        self.sizeMedium = sizeMedium
+        self.sizeLarge = sizeLarge
+        self.movementSpeed = movementSpeed
+        self.speedSlow = speedSlow
+        self.speedNormal = speedNormal
+        self.speedFast = speedFast
+        self.playAnimation = playAnimation
+        self.actionFloat = actionFloat
+        self.actionHop = actionHop
+        self.actionPeek = actionPeek
+        self.autonomousRoaming = autonomousRoaming
+        self.personality = personality
+        self.personalityQuiet = personalityQuiet
+        self.personalityBalanced = personalityBalanced
+        self.personalityPlayful = personalityPlayful
+        self.explorationFrequency = explorationFrequency
+        self.frequencyRare = frequencyRare
+        self.frequencyNormal = frequencyNormal
+        self.frequencyFrequent = frequencyFrequent
+        self.displayBehavior = displayBehavior
+        self.displayFollowActive = displayFollowActive
+        self.displayExploreAll = displayExploreAll
+        self.displayPrimaryOnly = displayPrimaryOnly
+        self.displayPinned = displayPinned
+        self.investigateWindows = investigateWindows
+        self.restOnWindowEdges = restOnWindowEdges
+        self.avoidPointer = avoidPointer
+        self.reactToMusic = reactToMusic
+        self.reactToVideos = reactToVideos
+        self.showAccessories = showAccessories
+        self.stayHere = stayHere
+        self.pauseRoaming = pauseRoaming
+        self.resumeRoaming = resumeRoaming
+        self.previewEffects = previewEffects
+        self.effectMusic = effectMusic
+        self.effectVideo = effectVideo
+        self.effectCurious = effectCurious
+        self.effectSurprised = effectSurprised
+        self.effectStars = effectStars
+        self.effectHearts = effectHearts
+        self.effectSleep = effectSleep
+    }
+
+    func personality(_ personality: DesktopCompanionPersonality) -> String {
+        switch personality {
+        case .quiet: return personalityQuiet
+        case .balanced: return personalityBalanced
+        case .playful: return personalityPlayful
+        }
+    }
+
+    func frequency(_ frequency: DesktopCompanionExplorationFrequency) -> String {
+        switch frequency {
+        case .rare: return frequencyRare
+        case .normal: return frequencyNormal
+        case .frequent: return frequencyFrequent
+        }
+    }
+
+    func displayMode(_ mode: DesktopCompanionDisplayMode) -> String {
+        switch mode {
+        case .followActive: return displayFollowActive
+        case .exploreAll: return displayExploreAll
+        case .primaryOnly: return displayPrimaryOnly
+        case .pinned: return displayPinned
+        }
+    }
+
+    func effect(_ kind: DesktopCompanionEffectKind) -> String {
+        switch kind {
+        case .musicalNotes: return effectMusic
+        case .playSymbol: return effectVideo
+        case .questionMark: return effectCurious
+        case .exclamationMark: return effectSurprised
+        case .stars: return effectStars
+        case .hearts: return effectHearts
+        case .sleepZ: return effectSleep
+        }
+    }
 
     func size(_ size: DesktopCompanionSize) -> String {
         switch size {
@@ -606,7 +762,29 @@ extension FeatureStrings {
             movementSpeed: "Movement speed",
             speedSlow: "Slow", speedNormal: "Normal", speedFast: "Fast",
             playAnimation: "Play animation",
-            actionFloat: "Float", actionHop: "Hop", actionPeek: "Peek")
+            actionFloat: "Float", actionHop: "Hop", actionPeek: "Peek",
+            autonomousRoaming: "Autonomous roaming",
+            personality: "Personality",
+            personalityQuiet: "Quiet", personalityBalanced: "Balanced", personalityPlayful: "Playful",
+            explorationFrequency: "Exploration frequency",
+            frequencyRare: "Rarely", frequencyNormal: "Sometimes", frequencyFrequent: "Often",
+            displayBehavior: "Display behavior",
+            displayFollowActive: "Follow active display",
+            displayExploreAll: "Explore all displays",
+            displayPrimaryOnly: "Primary display only",
+            displayPinned: "Pinned display",
+            investigateWindows: "Investigate new windows",
+            restOnWindowEdges: "Rest on window edges",
+            avoidPointer: "Avoid pointer",
+            reactToMusic: "React to music",
+            reactToVideos: "React to videos",
+            showAccessories: "Show contextual accessories",
+            stayHere: "Stay here",
+            pauseRoaming: "Pause roaming",
+            resumeRoaming: "Resume roaming",
+            previewEffects: "Preview reaction",
+            effectMusic: "Music", effectVideo: "Video", effectCurious: "Curious",
+            effectSurprised: "Surprised", effectStars: "Stars", effectHearts: "Hearts", effectSleep: "Sleepy")
         case .ptBR: return DesktopCompanionStrings(
             title: "Companheiro na mesa",
             enable: "Ativar companheiro na mesa",

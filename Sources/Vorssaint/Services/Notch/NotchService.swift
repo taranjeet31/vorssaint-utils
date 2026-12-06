@@ -5118,13 +5118,18 @@ final class NotchService: ObservableObject {
         if let reaction { reactMascot(reaction) }
     }
 
+    func syncMusicMonitoringFromCompanion() {
+        syncVisibleConsumers()
+    }
+
     private func syncVisibleConsumers() {
         syncMenuSpaceMonitoring()
         guard running, !suspended else { releaseMonitor(); return }
         if fullscreenCompact {
             CameraPreviewService.shared.hideEmbedded()
             // A copy on another display still shows the song playing.
-            let copiesShowMusic = showsCopies && NotchSupport.watchesMusicActivity()
+            let copiesShowMusic = (showsCopies && NotchSupport.watchesMusicActivity())
+                || DesktopCompanionBridge.shared.wantsMediaMonitoring()
             if copiesShowMusic { NotchMusicService.shared.start() } else { NotchMusicService.shared.stop() }
             releaseMonitor()
             return
@@ -5133,10 +5138,11 @@ final class NotchService: ObservableObject {
             appPanel: showingAppPanel, captureControls: captureControls != nil) {
             CameraPreviewService.shared.hideEmbedded()
         }
-        let musicWanted = modules.contains(.music) && ((expanded && (selected == .music || (selected == .controls && NotchSupport.controls().contains(.music)))
+        let musicWanted = (modules.contains(.music) && ((expanded && (selected == .music || (selected == .controls && NotchSupport.controls().contains(.music)))
             && !showingAppPanel && !showingSections && !showingCommandBar)
             || ((!hiddenUntilHover || NotchSupport.hiddenShowsActivity())
-                && (NotchSupport.watchesMusicActivity() || NotchSupport.routes(.track))))
+                && (NotchSupport.watchesMusicActivity() || NotchSupport.routes(.track)))))
+            || DesktopCompanionBridge.shared.wantsMediaMonitoring()
         if musicWanted { NotchMusicService.shared.start() } else { NotchMusicService.shared.stop() }
         let needs = expanded && selected == .system && selectedMetric == nil && modules.contains(.system) && !showingAppPanel
             && !showingSections && !showingCommandBar

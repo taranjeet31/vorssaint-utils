@@ -51,6 +51,10 @@ enum DesktopCompanionPlayableAction: String, CaseIterable, Identifiable {
 enum DesktopCompanionAction: Equatable {
     case float
     case hop
+    case doubleHop
+    case glide
+    case roll
+    case sidestep
     case rest
     case peek
     case returnHome
@@ -123,36 +127,51 @@ struct DesktopCompanionMotionSpec: Equatable {
         let distance = hypot(destination.x - start.x, destination.y - start.y)
         let scale = speed.durationScale
         switch action {
-        case .float:
+        case .float, .glide:
             let base = max(0.75, min(1.8, 0.65 + Double(distance) / 520)) * scale
             if reduceMotion {
                 return DesktopCompanionMotionSpec(
-                    action: .float, startingPosition: start, destination: destination,
+                    action: action, startingPosition: start, destination: destination,
                     duration: 0.16, timingCurve: .easeOut,
                     interruptionPolicy: .yieldToReturnHome, completionBehavior: .settleOnDesktop,
                     reducedMotionAlternative: .shortDirectMove(duration: 0.16))
             }
             return DesktopCompanionMotionSpec(
-                action: .float, startingPosition: start, destination: destination,
+                action: action, startingPosition: start, destination: destination,
                 duration: base, timingCurve: .easeInOut,
                 interruptionPolicy: .yieldToReturnHome, completionBehavior: .settleOnDesktop,
                 reducedMotionAlternative: .shortDirectMove(duration: 0.16))
 
-        case .hop:
+        case .hop, .doubleHop, .roll:
             let arcHeight = max(14, min(characterSize * 1.15, 22 + distance * 0.12))
             let base = max(0.58, min(1.15, 0.55 + Double(distance) / 680)) * scale
             if reduceMotion {
                 return DesktopCompanionMotionSpec(
-                    action: .hop, startingPosition: start, destination: destination,
+                    action: action, startingPosition: start, destination: destination,
                     duration: 0.14, timingCurve: .easeOut,
                     interruptionPolicy: .yieldToReturnHome, completionBehavior: .settleOnDesktop,
                     reducedMotionAlternative: .shortDirectMove(duration: 0.14))
             }
             return DesktopCompanionMotionSpec(
-                action: .hop, startingPosition: start, destination: destination,
+                action: action, startingPosition: start, destination: destination,
                 duration: base, timingCurve: .parabolicArc(height: arcHeight),
                 interruptionPolicy: .yieldToReturnHome, completionBehavior: .settleOnDesktop,
                 reducedMotionAlternative: .shortDirectMove(duration: 0.14))
+
+        case .sidestep:
+            let base = max(0.28, min(0.55, 0.25 + Double(distance) / 900)) * scale
+            if reduceMotion {
+                return DesktopCompanionMotionSpec(
+                    action: .sidestep, startingPosition: start, destination: destination,
+                    duration: 0.10, timingCurve: .easeOut,
+                    interruptionPolicy: .cancelAndReplace, completionBehavior: .settleOnDesktop,
+                    reducedMotionAlternative: .shortDirectMove(duration: 0.10))
+            }
+            return DesktopCompanionMotionSpec(
+                action: .sidestep, startingPosition: start, destination: destination,
+                duration: base, timingCurve: .easeOut,
+                interruptionPolicy: .cancelAndReplace, completionBehavior: .settleOnDesktop,
+                reducedMotionAlternative: .shortDirectMove(duration: 0.10))
 
         case .rest:
             return DesktopCompanionMotionSpec(
@@ -501,6 +520,57 @@ struct DesktopCompanionMachine {
         }
     }
 
+    /// Moves the companion to an explicit target `destination` on `display`,
+    /// starting from its current `visiblePosition` (or `homeAnchor` if at home).
+    mutating func requestMoveTo(_ destination: CGPoint,
+                                action: DesktopCompanionAction = .float,
+                                on display: DesktopCompanionDisplay,
+                                visiblePosition: CGPoint?,
+                                homeAnchor: CGPoint?,
+                                characterSize: CGFloat,
+                                speed: DesktopCompanionSpeed,
+                                reduceMotion: Bool,
+                                allowInterrupt: Bool = false) -> DesktopCompanionCommandResult {
+        switch state {
+        case .disabled, .suspended, .returningHome:
+            return .ignored
+        case .leavingHome, .moving:
+            guard allowInterrupt else { return .ignored }
+            let start = visiblePosition ?? currentPosition ?? homeAnchor ?? destination
+            let clamped = display.clampCenter(destination, characterSize: characterSize)
+            let gen = nextGeneration()
+            let spec = DesktopCompanionMotionSpec.make(
+                action: action, from: start, to: clamped,
+                characterSize: characterSize, speed: speed, reduceMotion: reduceMotion)
+            state = .moving(action: action, generation: gen)
+            currentPosition = start
+            activeDisplayID = display.id
+            return .startMotion(spec, displayID: display.id, generation: gen)
+        case .atHome:
+            guard let start = homeAnchor else { return .ignored }
+            let clamped = display.clampCenter(destination, characterSize: characterSize)
+            let gen = nextGeneration()
+            let spec = DesktopCompanionMotionSpec.make(
+                action: action == .sidestep ? .hop : action, from: start, to: clamped,
+                characterSize: characterSize, speed: speed, reduceMotion: reduceMotion)
+            state = .leavingHome(generation: gen)
+            currentPosition = start
+            activeDisplayID = display.id
+            return .startMotion(spec, displayID: display.id, generation: gen)
+        case .restingOnDesktop(let pos, _):
+            let start = visiblePosition ?? pos
+            let clamped = display.clampCenter(destination, characterSize: characterSize)
+            let gen = nextGeneration()
+            let spec = DesktopCompanionMotionSpec.make(
+                action: action, from: start, to: clamped,
+                characterSize: characterSize, speed: speed, reduceMotion: reduceMotion)
+            state = .moving(action: action, generation: gen)
+            currentPosition = start
+            activeDisplayID = display.id
+            return .startMotion(spec, displayID: display.id, generation: gen)
+        }
+    }
+
     /// Requests returning to the Dynamic Island home. Takes priority over active movement.
     mutating func requestReturnHome(visiblePosition: CGPoint?, homeAnchor: CGPoint?,
                                     targetDisplayID: CGDirectDisplayID?,
@@ -672,6 +742,7 @@ final class DesktopCompanionBridge {
     static let shared = DesktopCompanionBridge()
 
     var suppressesIslandMascot: () -> Bool = { false }
+    var wantsMediaMonitoring: () -> Bool = { false }
     var onSyncPreferences: () -> Void = {}
     var onStop: () -> Void = {}
     var onSuspendedChange: (Bool, DesktopCompanionSuspensionReason) -> Void = { _, _ in }

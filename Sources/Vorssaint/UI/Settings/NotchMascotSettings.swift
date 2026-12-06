@@ -29,7 +29,18 @@ struct NotchMascotSettings: View {
     @AppStorage(DefaultsKey.notchMascotDesktopEnabled) private var desktopEnabled = false
     @AppStorage(DefaultsKey.notchMascotDesktopSize) private var desktopSize = DesktopCompanionSize.medium.rawValue
     @AppStorage(DefaultsKey.notchMascotDesktopSpeed) private var desktopSpeed = DesktopCompanionSpeed.normal.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopAutonomousRoaming) private var desktopAutonomous = true
+    @AppStorage(DefaultsKey.notchMascotDesktopPersonality) private var desktopPersonality = DesktopCompanionPersonality.balanced.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopExplorationFrequency) private var desktopFrequency = DesktopCompanionExplorationFrequency.normal.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopDisplayMode) private var desktopDisplayMode = DesktopCompanionDisplayMode.followActive.rawValue
+    @AppStorage(DefaultsKey.notchMascotDesktopInvestigateWindows) private var desktopInvestigateWindows = true
+    @AppStorage(DefaultsKey.notchMascotDesktopRestOnWindowEdges) private var desktopRestOnWindowEdges = true
+    @AppStorage(DefaultsKey.notchMascotDesktopAvoidPointer) private var desktopAvoidPointer = true
+    @AppStorage(DefaultsKey.notchMascotDesktopReactToMusic) private var desktopReactToMusic = true
+    @AppStorage(DefaultsKey.notchMascotDesktopReactToVideos) private var desktopReactToVideos = true
+    @AppStorage(DefaultsKey.notchMascotDesktopShowAccessories) private var desktopShowAccessories = true
     @State private var selectedPlayAction = DesktopCompanionPlayableAction.hop
+    @State private var selectedPreviewEffect = DesktopCompanionEffectKind.musicalNotes
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var text: NotchMascotStrings { FeatureStrings.notchMascot(l10n.language) }
@@ -249,9 +260,43 @@ struct NotchMascotSettings: View {
                         desktopCompanion.returnHome()
                     }
                     .disabled(!desktopCompanion.canReturnHome)
+                    Button(desktopCompanion.isRoamingPaused ? desktopText.resumeRoaming : desktopText.pauseRoaming) {
+                        if desktopCompanion.isRoamingPaused {
+                            desktopCompanion.resumeRoaming()
+                        } else {
+                            desktopCompanion.pauseRoaming()
+                        }
+                    }
+                    .disabled(!desktopCompanion.isEnabled)
                 }
                 .padding(.leading, settingsRowTextInset)
                 .transition(.opacity)
+
+                switchRow("figure.walk.motion", desktopText.autonomousRoaming, isOn: $desktopAutonomous)
+                SettingsChoiceRow(symbol: "sparkles", title: desktopText.personality,
+                                  selection: $desktopPersonality) {
+                    ForEach(DesktopCompanionPersonality.allCases) {
+                        Text(desktopText.personality($0)).tag($0.rawValue)
+                    }
+                }
+                SettingsChoiceRow(symbol: "clock", title: desktopText.explorationFrequency,
+                                  selection: $desktopFrequency) {
+                    ForEach(DesktopCompanionExplorationFrequency.allCases) {
+                        Text(desktopText.frequency($0)).tag($0.rawValue)
+                    }
+                }
+                SettingsChoiceRow(symbol: "display.2", title: desktopText.displayBehavior,
+                                  selection: $desktopDisplayMode) {
+                    ForEach(DesktopCompanionDisplayMode.allCases) {
+                        Text(desktopText.displayMode($0)).tag($0.rawValue)
+                    }
+                }
+                switchRow("macwindow.badge.plus", desktopText.investigateWindows, isOn: $desktopInvestigateWindows)
+                switchRow("macwindow", desktopText.restOnWindowEdges, isOn: $desktopRestOnWindowEdges)
+                switchRow("cursorarrow.motionlines", desktopText.avoidPointer, isOn: $desktopAvoidPointer)
+                switchRow("music.note", desktopText.reactToMusic, isOn: $desktopReactToMusic)
+                switchRow("play.rectangle", desktopText.reactToVideos, isOn: $desktopReactToVideos)
+                switchRow("wand.and.stars", desktopText.showAccessories, isOn: $desktopShowAccessories)
 
                 SettingsChoiceRow(symbol: "arrow.up.left.and.arrow.down.right", title: desktopText.companionSize,
                                   selection: $desktopSize) {
@@ -284,6 +329,22 @@ struct NotchMascotSettings: View {
                         .frame(width: 110)
                         Button(desktopText.playAnimation) {
                             desktopCompanion.playAction(selectedPlayAction)
+                        }
+                        .disabled(!desktopCompanion.isEnabled)
+                    }
+                }
+
+                SettingsRow(symbol: "sparkle.magnifyingglass", title: desktopText.previewEffects) {
+                    HStack(spacing: 8) {
+                        Picker(desktopText.previewEffects, selection: $selectedPreviewEffect) {
+                            ForEach(DesktopCompanionEffectKind.allCases) {
+                                Text(desktopText.effect($0)).tag($0)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 110)
+                        Button(desktopText.previewEffects) {
+                            desktopCompanion.previewEffect(selectedPreviewEffect)
                         }
                         .disabled(!desktopCompanion.isEnabled)
                     }

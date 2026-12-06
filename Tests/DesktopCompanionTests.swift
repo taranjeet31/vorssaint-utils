@@ -12,6 +12,12 @@ enum DesktopCompanionTests {
         handoffAndInterruption(suite)
         suspensionAndDisplayRemoval(suite)
         reduceMotionAndMotionSpecs(suite)
+        autonomousBehaviorAndSeededClock(suite)
+        worldModelAndWindowAttachment(suite)
+        multiDisplayRoutingAndDwell(suite)
+        pointerAvoidanceAndRetreat(suite)
+        mediaClassificationAndTransitions(suite)
+        actionPlannerAndAccessories(suite)
     }
 
     private static func preferencesAndLocalization(_ suite: TestSuite) {
@@ -260,5 +266,267 @@ enum DesktopCompanionTests {
 
         suite.expect(reducedHop.duration < 0.2 && reducedHop.timingCurve == .easeOut,
                      "Reduce Motion uses short direct transition without decorative arc")
+    }
+
+    private static func autonomousBehaviorAndSeededClock(_ suite: TestSuite) {
+        let clock = TestDesktopCompanionClock(now: 1000)
+        var rng1 = DesktopCompanionSeededRNG(seed: 42)
+        var rng2 = DesktopCompanionSeededRNG(seed: 42)
+        var engine1 = DesktopCompanionBehaviorEngine(personality: .balanced, frequency: .normal, now: clock.now)
+        var engine2 = DesktopCompanionBehaviorEngine(personality: .balanced, frequency: .normal, now: clock.now)
+
+        let context = DesktopCompanionBehaviorContext(
+            isOnDesktop: true, isMoving: false, isPausedByUser: false, supportsRoll: true,
+            userIdleDuration: 5, hasEligiblePointOfInterest: true, hasOtherDisplayToExplore: false,
+            isMediaPlaying: false, timeAtCurrentLocation: 10
+        )
+
+        let deadline1 = engine1.scheduleNextDecision(from: clock.now, context: context, rng: &rng1)
+        let deadline2 = engine2.scheduleNextDecision(from: clock.now, context: context, rng: &rng2)
+        suite.expect(abs(deadline1 - deadline2) < 0.0001 && deadline1 > clock.now,
+                     "seeded RNG and deterministic clock produce identical decision deadlines")
+
+        // Before deadline: evaluateIfDue returns nil.
+        clock.advance(by: 1)
+        suite.expect(engine1.evaluateIfDue(at: clock.now, context: context, rng: &rng1) == nil,
+                     "behavior engine does not fire before scheduled deadline")
+
+        // At deadline: fires and avoids immediate repeat.
+        clock.now = deadline1 + 0.1
+        let d1 = engine1.evaluateIfDue(at: clock.now, context: context, rng: &rng1)
+        suite.expect(d1 != nil, "behavior engine fires when deadline is reached")
+
+        // Ping-pong destination prevention.
+        engine1.noteArrivedAtLocation(CGPoint(x: 200, y: 200), at: clock.now)
+        engine1.noteArrivedAtLocation(CGPoint(x: 600, y: 400), at: clock.now + 10)
+        suite.expect(engine1.isPingPongDestination(CGPoint(x: 210, y: 205)),
+                     "ping-pong detector flags returning immediately to previous location")
+        suite.expect(!engine1.isPingPongDestination(CGPoint(x: 900, y: 600)),
+                     "ping-pong detector allows fresh distant location")
+
+        // Sleep eligibility after prolonged user inactivity & low energy.
+        var sleepyEngine = DesktopCompanionBehaviorEngine(personality: .quiet, frequency: .normal, now: 2000)
+        sleepyEngine.rescheduleDeadline(to: 2000)
+        let idleContext = DesktopCompanionBehaviorContext(
+            isOnDesktop: true, isMoving: false, isPausedByUser: false, supportsRoll: false,
+            userIdleDuration: 300, hasEligiblePointOfInterest: false, hasOtherDisplayToExplore: false,
+            isMediaPlaying: false, timeAtCurrentLocation: 20
+        )
+        let sleepDecision = sleepyEngine.evaluateIfDue(at: 2000, context: idleContext, rng: &rng1)
+        suite.expect(sleepDecision?.intent == .sleep,
+                     "companion becomes sleep-eligible after prolonged user inactivity")
+    }
+
+    private static func worldModelAndWindowAttachment(_ suite: TestSuite) {
+        let primary = DesktopCompanionDisplay(
+            id: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: CGRect(x: 0, y: 60, width: 1512, height: 897), backingScale: 2, isPrimary: true)
+        var world = DesktopCompanionWorldModel()
+        world.updateDisplays([primary])
+
+        let ownWin = DesktopCompanionWindowInfo(
+            windowID: 10, ownerPID: 999, bundleIdentifier: "com.vorssaint.utils.dev",
+            title: "Settings", frame: CGRect(x: 200, y: 200, width: 600, height: 400),
+            isMinimized: false, isOnScreen: true, isFullscreen: false, layer: 0)
+        let authWin = DesktopCompanionWindowInfo(
+            windowID: 11, ownerPID: 101, bundleIdentifier: "com.apple.SecurityAgent",
+            title: "Auth", frame: CGRect(x: 300, y: 300, width: 400, height: 220),
+            isMinimized: false, isOnScreen: true, isFullscreen: false, layer: 0)
+        let minimizedWin = DesktopCompanionWindowInfo(
+            windowID: 12, ownerPID: 202, bundleIdentifier: "com.apple.Safari",
+            title: "Browser", frame: CGRect(x: 100, y: 100, width: 800, height: 600),
+            isMinimized: true, isOnScreen: true, isFullscreen: false, layer: 0)
+        let validWin = DesktopCompanionWindowInfo(
+            windowID: 13, ownerPID: 202, bundleIdentifier: "com.apple.Safari",
+            title: "Docs", frame: CGRect(x: 200, y: 180, width: 800, height: 520),
+            isMinimized: false, isOnScreen: true, isFullscreen: false, layer: 0)
+
+        world.updateWindows([ownWin, authWin, minimizedWin, validWin], ownPID: 999, ownBundleID: "com.vorssaint.utils.dev")
+        suite.expect(world.eligibleWindows.map(\.windowID) == [13],
+                     "window eligibility filters out own panels, system auth, and minimized windows")
+
+        guard let landing = DesktopCompanionWorldModel.landingPoint(
+            on: validWin, in: [primary], characterSize: 36, randomRatio: 0.6) else {
+            suite.expect(false, "valid window produces landing point and attachment")
+            return
+        }
+        suite.expect(landing.point.x > validWin.frame.minX + validWin.frame.width * 0.3,
+                     "window landing avoids top-left titlebar controls")
+
+        world.attach(to: landing.attachment)
+        let movedWin = DesktopCompanionWindowInfo(
+            windowID: 13, ownerPID: 202, bundleIdentifier: "com.apple.Safari",
+            title: "Docs", frame: CGRect(x: 320, y: 200, width: 800, height: 520),
+            isMinimized: false, isOnScreen: true, isFullscreen: false, layer: 0)
+        let reconciled = world.reconcileAttachment(with: movedWin, characterSize: 36)
+        suite.expect(reconciled != nil && reconciled!.center.x > landing.point.x,
+                     "window movement updates attached companion anchor")
+
+        let closed = world.reconcileAttachment(with: nil, characterSize: 36)
+        suite.expect(closed == nil && world.attachment == nil,
+                     "closing attached window detaches companion gracefully")
+    }
+
+    private static func multiDisplayRoutingAndDwell(_ suite: TestSuite) {
+        let left = DesktopCompanionDisplay(
+            id: 10, frame: CGRect(x: -1920, y: 0, width: 1920, height: 1080),
+            visibleFrame: CGRect(x: -1920, y: 0, width: 1920, height: 1055), backingScale: 1, isPrimary: false)
+        let main = DesktopCompanionDisplay(
+            id: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: CGRect(x: 0, y: 60, width: 1512, height: 897), backingScale: 2, isPrimary: true)
+        let gapped = DesktopCompanionDisplay(
+            id: 20, frame: CGRect(x: 2000, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 2000, y: 0, width: 1440, height: 875), backingScale: 2, isPrimary: false)
+
+        let contiguousRoute = DesktopCompanionWorldModel.planCrossDisplayRoute(
+            from: CGPoint(x: 400, y: 400), source: main,
+            to: CGPoint(x: -800, y: 400), target: left, characterSize: 36)
+        if case .continuous(let targetID, _) = contiguousRoute {
+            suite.expect(targetID == left.id, "contiguous displays plan smooth continuous migration")
+        } else {
+            suite.expect(false, "contiguous displays should plan continuous route")
+        }
+
+        let portalRoute = DesktopCompanionWorldModel.planCrossDisplayRoute(
+            from: CGPoint(x: 400, y: 400), source: main,
+            to: CGPoint(x: 2600, y: 400), target: gapped, characterSize: 36)
+        if case .portalTransition(_, let entry, _, let targetID, _) = portalRoute {
+            suite.expect(targetID == gapped.id && gapped.frame.contains(entry),
+                         "displays with virtual gap plan portal transition instead of flying through void")
+        } else {
+            suite.expect(false, "gapped displays should plan portal transition")
+        }
+
+        var world = DesktopCompanionWorldModel()
+        world.updateDisplays([left, main])
+        world.updateCompanionPosition(CGPoint(x: 500, y: 500), displayID: main.id)
+        world.updatePointerPosition(CGPoint(x: -500, y: 500))
+        suite.expect(world.evaluateDisplayMigration(mode: .followActive, pinnedDisplayID: nil, dwellSeconds: 3.0, at: 100) == nil,
+                     "display migration waits for dwell period before migrating")
+        suite.expect(world.evaluateDisplayMigration(mode: .followActive, pinnedDisplayID: nil, dwellSeconds: 3.0, at: 103.5)?.id == left.id,
+                     "display migration triggers after stable dwell period")
+    }
+
+    private static func pointerAvoidanceAndRetreat(_ suite: TestSuite) {
+        let display = DesktopCompanionDisplay(
+            id: 1, frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 0, y: 50, width: 1440, height: 825), backingScale: 2, isPrimary: true)
+        let config = DesktopCompanionPointerAvoidanceConfig(characterSize: 36)
+        var avoidance = DesktopCompanionPointerAvoidance()
+        let companionPos = CGPoint(x: 700, y: 450)
+
+        // Approaching pointer triggers predictive retreat.
+        _ = avoidance.evaluate(
+            pointer: CGPoint(x: 610, y: 450), companionCenter: companionPos, characterSize: 36,
+            display: display, config: config, explicitInteractionMode: false, at: 10.0)
+        let decision = avoidance.evaluate(
+            pointer: CGPoint(x: 655, y: 450), companionCenter: companionPos, characterSize: 36,
+            display: display, config: config, explicitInteractionMode: false, at: 10.1)
+        if case .retreat(let dest, _) = decision {
+            suite.expect(hypot(dest.x - companionPos.x, dest.y - companionPos.y) >= 36,
+                         "approaching pointer triggers retreat to safe nearby destination")
+        } else {
+            suite.expect(false, "approaching pointer should trigger retreat")
+        }
+
+        // Cooldown prevents jitter on immediate subsequent sample.
+        let jitter = avoidance.evaluate(
+            pointer: CGPoint(x: 690, y: 450), companionCenter: companionPos, characterSize: 36,
+            display: display, config: config, explicitInteractionMode: false, at: 10.2)
+        suite.expect(jitter == .none, "cooldown prevents evasive jitter")
+
+        // Tiny display with no valid retreat destination falls back to temporaryFadeOut.
+        let tinyDisplay = DesktopCompanionDisplay(
+            id: 99, frame: CGRect(x: 0, y: 0, width: 120, height: 120),
+            visibleFrame: CGRect(x: 0, y: 0, width: 120, height: 120), backingScale: 1, isPrimary: true)
+        var tinyAvoidance = DesktopCompanionPointerAvoidance()
+        let fade = tinyAvoidance.evaluate(
+            pointer: CGPoint(x: 60, y: 60), companionCenter: CGPoint(x: 60, y: 60), characterSize: 36,
+            display: tinyDisplay, config: config, explicitInteractionMode: false, at: 20.0)
+        suite.expect(fade == .temporaryFadeOut,
+                     "fades temporarily when no safe retreat destination exists")
+
+        // Explicit interaction mode suppresses avoidance.
+        var interactiveAvoidance = DesktopCompanionPointerAvoidance()
+        let stay = interactiveAvoidance.evaluate(
+            pointer: companionPos, companionCenter: companionPos, characterSize: 36,
+            display: display, config: config, explicitInteractionMode: true, at: 30.0)
+        suite.expect(stay == .none, "explicit interaction mode disables automatic avoidance")
+    }
+
+    private static func mediaClassificationAndTransitions(_ suite: TestSuite) {
+        var classifier = DesktopCompanionMediaClassifier()
+
+        let musicInput = DesktopCompanionMediaInput(
+            sourcePID: 100, bundleIdentifier: "com.apple.Music", sourceName: "Music",
+            isMusicApp: true, isPlaying: true, title: "Track 1", artist: "Artist",
+            album: "Album", duration: 200, sampledAt: 500)
+        let s1 = classifier.update(from: musicInput, at: 501)
+        suite.expect(s1.kind == .music && s1.trackRevision == 1, "music app classifies as .music")
+
+        let safariGeneric = DesktopCompanionMediaInput(
+            sourcePID: 200, bundleIdentifier: "com.apple.Safari", sourceName: "Safari",
+            isMusicApp: false, isPlaying: true, title: "Audio Clip", artist: nil,
+            album: nil, duration: 60, sampledAt: 510)
+        let s2 = classifier.update(from: safariGeneric, at: 511)
+        suite.expect(s2.kind == .unknownMedia,
+                     "ambiguous browser playback does not falsely classify as YouTube or music")
+
+        let safariYouTube = DesktopCompanionMediaInput(
+            sourcePID: 200, bundleIdentifier: "com.apple.Safari", sourceName: "YouTube",
+            isMusicApp: false, isPlaying: true, title: "SwiftUI Tutorial - YouTube", artist: nil,
+            album: nil, duration: 600, sampledAt: 520)
+        let s3 = classifier.update(from: safariYouTube, at: 521)
+        suite.expect(s3.kind == .confirmedVideo, "confirmed YouTube video classifies as .confirmedVideo")
+
+        let paused = DesktopCompanionMediaInput(
+            sourcePID: 200, bundleIdentifier: "com.apple.Safari", sourceName: "YouTube",
+            isMusicApp: false, isPlaying: false, title: "SwiftUI Tutorial - YouTube", artist: nil,
+            album: nil, duration: 600, sampledAt: 530)
+        suite.expect(classifier.update(from: paused, at: 531).kind == .paused, "paused media classifies as .paused")
+        suite.expect(classifier.update(from: paused, at: 900).kind == .none, "stale paused reading expires to .none")
+        suite.expect(classifier.update(from: nil, at: 910).kind == .none, "stopped media resets to .none")
+    }
+
+    private static func actionPlannerAndAccessories(_ suite: TestSuite) {
+        var planner = DesktopCompanionActionPlanner(maxPendingCount: 3)
+
+        let explore = DesktopCompanionPlannedAction(
+            priority: .autonomousExploration, channel: .locomotion, locomotion: .float, expiresAt: 100)
+        suite.expect(planner.submit(explore, at: 10) == .acceptedImmediate(interrupted: nil),
+                     "idle planner accepts autonomous locomotion")
+
+        let idle = DesktopCompanionPlannedAction(
+            priority: .idleGesture, channel: .locomotion, locomotion: .hop, expiresAt: 100)
+        suite.expect(planner.submit(idle, at: 11) == .rejectedLowerPriority,
+                     "lower priority locomotion is rejected while higher priority runs")
+
+        let avoid = DesktopCompanionPlannedAction(
+            priority: .pointerAvoidance, channel: .locomotion, locomotion: .sidestep, expiresAt: 100)
+        if case .acceptedImmediate(let interrupted) = planner.submit(avoid, at: 12) {
+            suite.expect(interrupted?.id == explore.id,
+                         "pointer avoidance preempts autonomous exploration")
+        } else {
+            suite.expect(false, "pointer avoidance should preempt")
+        }
+
+        // Compatible channel (accessory effect) coexists with locomotion.
+        let note = DesktopCompanionPlannedAction(
+            priority: .contextualReaction, channel: .accessoryEffect, effect: .musicalNotes, expiresAt: 100)
+        suite.expect(planner.submit(note, at: 12) == .acceptedImmediate(interrupted: nil),
+                     "compatible accessory effect coexists with active locomotion")
+
+        // Expired action rejected.
+        let expired = DesktopCompanionPlannedAction(
+            priority: .userCommand, channel: .locomotion, locomotion: .hop, expiresAt: 5)
+        suite.expect(planner.submit(expired, at: 12) == .rejectedExpired,
+                     "expired action is rejected")
+
+        // Every accessory defines valid bounds and duration.
+        for kind in DesktopCompanionEffectKind.allCases {
+            let spec = DesktopCompanionEffectSpec.spec(for: kind, characterSize: 36)
+            suite.expect(spec.duration > 0 && spec.visibleBounds.width > 0 && spec.visibleBounds.height > 0,
+                         "effect \(kind.rawValue) has bounded duration and visible bounds")
+        }
     }
 }

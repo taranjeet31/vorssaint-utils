@@ -307,6 +307,12 @@ if (( TEST )); then
         Sources/Vorssaint/Core/NotchMascotStrings.swift
         Sources/Vorssaint/Services/Notch/NotchMascotSupport.swift
         Sources/Vorssaint/Services/Notch/DesktopCompanionModel.swift
+        Sources/Vorssaint/Services/Notch/DesktopCompanionBehavior.swift
+        Sources/Vorssaint/Services/Notch/DesktopCompanionWorld.swift
+        Sources/Vorssaint/Services/Notch/DesktopCompanionPointerAvoidance.swift
+        Sources/Vorssaint/Services/Notch/DesktopCompanionMediaContext.swift
+        Sources/Vorssaint/Services/Notch/DesktopCompanionEffects.swift
+        Sources/Vorssaint/Services/Notch/DesktopCompanionActionPlanner.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarDropletMotion.swift
         Sources/Vorssaint/Services/Notch/NotchFileToolsSupport.swift
         Sources/Vorssaint/Services/Notch/NotchDownloadSupport.swift

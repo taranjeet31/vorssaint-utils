@@ -98,6 +98,8 @@ final class NotchMusicService: ObservableObject {
         return [script.path, library.path]
     }
 
+    var isMonitoring: Bool { wantsPlayback }
+
     func start() {
         let includeOtherPlayers = UserDefaults.standard.bool(forKey: DefaultsKey.notchIncludeOtherPlayers)
         if wantsPlayback {
