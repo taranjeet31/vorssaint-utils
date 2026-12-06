@@ -1,0 +1,1889 @@
+{
+  "schemaVersion": 3,
+  "accessoryKinds": [
+    "none",
+    "headphones",
+    "wiredEarphones"
+  ],
+  "purpose": "audio wearable additive layer; no changes to original character packs",
+  "style": {
+    "defaultColors": {
+      "baymax": "#D92C2C",
+      "batman": "#FFFFFF",
+      "claude": "#7A4DFF",
+      "default": "#000000"
+    },
+    "customColorScope": "perCharacterSharedAcrossKinds",
+    "colorMode": [
+      "characterDefault",
+      "custom"
+    ],
+    "tintRoles": {
+      "primary": "exact opaque sRGB hex",
+      "contrast": "#252830 if weighted RGB >= 140 else #E1E4E8",
+      "detail": "77% primary plus 23% black if weighted RGB >= 140 else white, round each channel"
+    },
+    "roleAttributes": [
+      "data-tint-fill",
+      "data-tint-stroke"
+    ],
+    "smoothCableRendering": "geometricPrecision for every character",
+    "deviceClassificationIndependent": true
+  },
+  "characters": {
+    "baymax": {
+      "face": {
+        "headphones": {
+          "wearing": "wearing/baymax/face/headphones.svg",
+          "rear": "overlays/baymax/face/headphones-rear.svg",
+          "front": "overlays/baymax/face/headphones-front.svg",
+          "connectFrames": [
+            "frames/baymax/face/headphones/connect/00.svg",
+            "frames/baymax/face/headphones/connect/01.svg",
+            "frames/baymax/face/headphones/connect/02.svg",
+            "frames/baymax/face/headphones/connect/03.svg",
+            "frames/baymax/face/headphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/baymax/face/headphones/connect/04.svg",
+            "frames/baymax/face/headphones/connect/03.svg",
+            "frames/baymax/face/headphones/connect/02.svg",
+            "frames/baymax/face/headphones/connect/01.svg",
+            "frames/baymax/face/headphones/connect/00.svg"
+          ],
+          "connect": "animations/baymax/face/headphones/connect.svg",
+          "disconnect": "animations/baymax/face/headphones/disconnect.svg"
+        },
+        "wiredEarphones": {
+          "wearing": "wearing/baymax/face/wiredEarphones.svg",
+          "rear": "overlays/baymax/face/wiredEarphones-rear.svg",
+          "front": "overlays/baymax/face/wiredEarphones-front.svg",
+          "connectFrames": [
+            "frames/baymax/face/wiredEarphones/connect/00.svg",
+            "frames/baymax/face/wiredEarphones/connect/01.svg",
+            "frames/baymax/face/wiredEarphones/connect/02.svg",
+            "frames/baymax/face/wiredEarphones/connect/03.svg",
+            "frames/baymax/face/wiredEarphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/baymax/face/wiredEarphones/connect/04.svg",
+            "frames/baymax/face/wiredEarphones/connect/03.svg",
+            "frames/baymax/face/wiredEarphones/connect/02.svg",
+            "frames/baymax/face/wiredEarphones/connect/01.svg",
+            "frames/baymax/face/wiredEarphones/connect/00.svg"
+          ],
+          "connect": "animations/baymax/face/wiredEarphones/connect.svg",
+          "disconnect": "animations/baymax/face/wiredEarphones/disconnect.svg"
+        }
+      },
+      "body": {
+        "headphones": {
+          "wearing": "wearing/baymax/body/headphones.svg",
+          "rear": "overlays/baymax/body/headphones-rear.svg",
+          "front": "overlays/baymax/body/headphones-front.svg",
+          "connectFrames": [
+            "frames/baymax/body/headphones/connect/00.svg",
+            "frames/baymax/body/headphones/connect/01.svg",
+            "frames/baymax/body/headphones/connect/02.svg",
+            "frames/baymax/body/headphones/connect/03.svg",
+            "frames/baymax/body/headphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/baymax/body/headphones/connect/04.svg",
+            "frames/baymax/body/headphones/connect/03.svg",
+            "frames/baymax/body/headphones/connect/02.svg",
+            "frames/baymax/body/headphones/connect/01.svg",
+            "frames/baymax/body/headphones/connect/00.svg"
+          ],
+          "connect": "animations/baymax/body/headphones/connect.svg",
+          "disconnect": "animations/baymax/body/headphones/disconnect.svg"
+        },
+        "wiredEarphones": {
+          "wearing": "wearing/baymax/body/wiredEarphones.svg",
+          "rear": "overlays/baymax/body/wiredEarphones-rear.svg",
+          "front": "overlays/baymax/body/wiredEarphones-front.svg",
+          "connectFrames": [
+            "frames/baymax/body/wiredEarphones/connect/00.svg",
+            "frames/baymax/body/wiredEarphones/connect/01.svg",
+            "frames/baymax/body/wiredEarphones/connect/02.svg",
+            "frames/baymax/body/wiredEarphones/connect/03.svg",
+            "frames/baymax/body/wiredEarphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/baymax/body/wiredEarphones/connect/04.svg",
+            "frames/baymax/body/wiredEarphones/connect/03.svg",
+            "frames/baymax/body/wiredEarphones/connect/02.svg",
+            "frames/baymax/body/wiredEarphones/connect/01.svg",
+            "frames/baymax/body/wiredEarphones/connect/00.svg"
+          ],
+          "connect": "animations/baymax/body/wiredEarphones/connect.svg",
+          "disconnect": "animations/baymax/body/wiredEarphones/disconnect.svg"
+        }
+      },
+      "clips": {
+        "idle": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/idle/00.svg",
+              "activity-frames/baymax/headphones/idle/01.svg",
+              "activity-frames/baymax/headphones/idle/02.svg",
+              "activity-frames/baymax/headphones/idle/03.svg"
+            ],
+            "durationsMs": [
+              1300,
+              600,
+              100,
+              1200
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/idle.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/idle/00.svg",
+              "activity-frames/baymax/wiredEarphones/idle/01.svg",
+              "activity-frames/baymax/wiredEarphones/idle/02.svg",
+              "activity-frames/baymax/wiredEarphones/idle/03.svg"
+            ],
+            "durationsMs": [
+              1300,
+              600,
+              100,
+              1200
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/idle.svg",
+            "loop": true
+          }
+        },
+        "look": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/look/00.svg",
+              "activity-frames/baymax/headphones/look/01.svg",
+              "activity-frames/baymax/headphones/look/02.svg",
+              "activity-frames/baymax/headphones/look/03.svg",
+              "activity-frames/baymax/headphones/look/04.svg",
+              "activity-frames/baymax/headphones/look/05.svg",
+              "activity-frames/baymax/headphones/look/06.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              220,
+              320,
+              220,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/look.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/look/00.svg",
+              "activity-frames/baymax/wiredEarphones/look/01.svg",
+              "activity-frames/baymax/wiredEarphones/look/02.svg",
+              "activity-frames/baymax/wiredEarphones/look/03.svg",
+              "activity-frames/baymax/wiredEarphones/look/04.svg",
+              "activity-frames/baymax/wiredEarphones/look/05.svg",
+              "activity-frames/baymax/wiredEarphones/look/06.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              220,
+              320,
+              220,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/look.svg",
+            "loop": false
+          }
+        },
+        "walk": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/walk/00.svg",
+              "activity-frames/baymax/headphones/walk/01.svg",
+              "activity-frames/baymax/headphones/walk/02.svg",
+              "activity-frames/baymax/headphones/walk/03.svg"
+            ],
+            "durationsMs": [
+              160,
+              160,
+              160,
+              160
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/walk.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/walk/00.svg",
+              "activity-frames/baymax/wiredEarphones/walk/01.svg",
+              "activity-frames/baymax/wiredEarphones/walk/02.svg",
+              "activity-frames/baymax/wiredEarphones/walk/03.svg"
+            ],
+            "durationsMs": [
+              160,
+              160,
+              160,
+              160
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/walk.svg",
+            "loop": true
+          }
+        },
+        "greet": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/greet/00.svg",
+              "activity-frames/baymax/headphones/greet/01.svg",
+              "activity-frames/baymax/headphones/greet/02.svg",
+              "activity-frames/baymax/headphones/greet/03.svg",
+              "activity-frames/baymax/headphones/greet/04.svg",
+              "activity-frames/baymax/headphones/greet/05.svg",
+              "activity-frames/baymax/headphones/greet/06.svg",
+              "activity-frames/baymax/headphones/greet/07.svg"
+            ],
+            "durationsMs": [
+              100,
+              160,
+              140,
+              140,
+              140,
+              140,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/greet.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/greet/00.svg",
+              "activity-frames/baymax/wiredEarphones/greet/01.svg",
+              "activity-frames/baymax/wiredEarphones/greet/02.svg",
+              "activity-frames/baymax/wiredEarphones/greet/03.svg",
+              "activity-frames/baymax/wiredEarphones/greet/04.svg",
+              "activity-frames/baymax/wiredEarphones/greet/05.svg",
+              "activity-frames/baymax/wiredEarphones/greet/06.svg",
+              "activity-frames/baymax/wiredEarphones/greet/07.svg"
+            ],
+            "durationsMs": [
+              100,
+              160,
+              140,
+              140,
+              140,
+              140,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/greet.svg",
+            "loop": false
+          }
+        },
+        "hop": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/hop/00.svg",
+              "activity-frames/baymax/headphones/hop/01.svg",
+              "activity-frames/baymax/headphones/hop/02.svg",
+              "activity-frames/baymax/headphones/hop/03.svg",
+              "activity-frames/baymax/headphones/hop/04.svg",
+              "activity-frames/baymax/headphones/hop/05.svg",
+              "activity-frames/baymax/headphones/hop/06.svg",
+              "activity-frames/baymax/headphones/hop/07.svg",
+              "activity-frames/baymax/headphones/hop/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              110,
+              100,
+              100,
+              100,
+              130,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/hop.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/hop/00.svg",
+              "activity-frames/baymax/wiredEarphones/hop/01.svg",
+              "activity-frames/baymax/wiredEarphones/hop/02.svg",
+              "activity-frames/baymax/wiredEarphones/hop/03.svg",
+              "activity-frames/baymax/wiredEarphones/hop/04.svg",
+              "activity-frames/baymax/wiredEarphones/hop/05.svg",
+              "activity-frames/baymax/wiredEarphones/hop/06.svg",
+              "activity-frames/baymax/wiredEarphones/hop/07.svg",
+              "activity-frames/baymax/wiredEarphones/hop/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              110,
+              100,
+              100,
+              100,
+              130,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/hop.svg",
+            "loop": false
+          }
+        },
+        "yield": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/yield/00.svg",
+              "activity-frames/baymax/headphones/yield/01.svg",
+              "activity-frames/baymax/headphones/yield/02.svg",
+              "activity-frames/baymax/headphones/yield/03.svg",
+              "activity-frames/baymax/headphones/yield/04.svg",
+              "activity-frames/baymax/headphones/yield/05.svg",
+              "activity-frames/baymax/headphones/yield/06.svg"
+            ],
+            "durationsMs": [
+              60,
+              80,
+              80,
+              90,
+              90,
+              100,
+              150
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/yield.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/yield/00.svg",
+              "activity-frames/baymax/wiredEarphones/yield/01.svg",
+              "activity-frames/baymax/wiredEarphones/yield/02.svg",
+              "activity-frames/baymax/wiredEarphones/yield/03.svg",
+              "activity-frames/baymax/wiredEarphones/yield/04.svg",
+              "activity-frames/baymax/wiredEarphones/yield/05.svg",
+              "activity-frames/baymax/wiredEarphones/yield/06.svg"
+            ],
+            "durationsMs": [
+              60,
+              80,
+              80,
+              90,
+              90,
+              100,
+              150
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/yield.svg",
+            "loop": false
+          }
+        },
+        "sleep": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/sleep/00.svg",
+              "activity-frames/baymax/headphones/sleep/01.svg",
+              "activity-frames/baymax/headphones/sleep/02.svg",
+              "activity-frames/baymax/headphones/sleep/03.svg"
+            ],
+            "durationsMs": [
+              480,
+              480,
+              480,
+              480
+            ],
+            "hiddenAccessoryFrames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "preview": "activity-animations/baymax/headphones/sleep.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/sleep/00.svg",
+              "activity-frames/baymax/wiredEarphones/sleep/01.svg",
+              "activity-frames/baymax/wiredEarphones/sleep/02.svg",
+              "activity-frames/baymax/wiredEarphones/sleep/03.svg"
+            ],
+            "durationsMs": [
+              480,
+              480,
+              480,
+              480
+            ],
+            "hiddenAccessoryFrames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "preview": "activity-animations/baymax/wiredEarphones/sleep.svg",
+            "loop": true
+          }
+        },
+        "investigate": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/investigate/00.svg",
+              "activity-frames/baymax/headphones/investigate/01.svg",
+              "activity-frames/baymax/headphones/investigate/02.svg",
+              "activity-frames/baymax/headphones/investigate/03.svg",
+              "activity-frames/baymax/headphones/investigate/04.svg",
+              "activity-frames/baymax/headphones/investigate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              300,
+              300,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/investigate.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/investigate/00.svg",
+              "activity-frames/baymax/wiredEarphones/investigate/01.svg",
+              "activity-frames/baymax/wiredEarphones/investigate/02.svg",
+              "activity-frames/baymax/wiredEarphones/investigate/03.svg",
+              "activity-frames/baymax/wiredEarphones/investigate/04.svg",
+              "activity-frames/baymax/wiredEarphones/investigate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              300,
+              300,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/investigate.svg",
+            "loop": false
+          }
+        },
+        "music": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/music/00.svg",
+              "activity-frames/baymax/headphones/music/01.svg",
+              "activity-frames/baymax/headphones/music/02.svg",
+              "activity-frames/baymax/headphones/music/03.svg"
+            ],
+            "durationsMs": [
+              220,
+              220,
+              220,
+              220
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/music.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/music/00.svg",
+              "activity-frames/baymax/wiredEarphones/music/01.svg",
+              "activity-frames/baymax/wiredEarphones/music/02.svg",
+              "activity-frames/baymax/wiredEarphones/music/03.svg"
+            ],
+            "durationsMs": [
+              220,
+              220,
+              220,
+              220
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/music.svg",
+            "loop": true
+          }
+        },
+        "watch": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/watch/00.svg",
+              "activity-frames/baymax/headphones/watch/01.svg",
+              "activity-frames/baymax/headphones/watch/02.svg",
+              "activity-frames/baymax/headphones/watch/03.svg"
+            ],
+            "durationsMs": [
+              850,
+              500,
+              90,
+              900
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/watch.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/watch/00.svg",
+              "activity-frames/baymax/wiredEarphones/watch/01.svg",
+              "activity-frames/baymax/wiredEarphones/watch/02.svg",
+              "activity-frames/baymax/wiredEarphones/watch/03.svg"
+            ],
+            "durationsMs": [
+              850,
+              500,
+              90,
+              900
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/watch.svg",
+            "loop": true
+          }
+        },
+        "celebrate": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/celebrate/00.svg",
+              "activity-frames/baymax/headphones/celebrate/01.svg",
+              "activity-frames/baymax/headphones/celebrate/02.svg",
+              "activity-frames/baymax/headphones/celebrate/03.svg",
+              "activity-frames/baymax/headphones/celebrate/04.svg",
+              "activity-frames/baymax/headphones/celebrate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              150,
+              180,
+              180,
+              150,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/celebrate.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/celebrate/00.svg",
+              "activity-frames/baymax/wiredEarphones/celebrate/01.svg",
+              "activity-frames/baymax/wiredEarphones/celebrate/02.svg",
+              "activity-frames/baymax/wiredEarphones/celebrate/03.svg",
+              "activity-frames/baymax/wiredEarphones/celebrate/04.svg",
+              "activity-frames/baymax/wiredEarphones/celebrate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              150,
+              180,
+              180,
+              150,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/celebrate.svg",
+            "loop": false
+          }
+        },
+        "hug": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/hug/00.svg",
+              "activity-frames/baymax/headphones/hug/01.svg",
+              "activity-frames/baymax/headphones/hug/02.svg",
+              "activity-frames/baymax/headphones/hug/03.svg",
+              "activity-frames/baymax/headphones/hug/04.svg",
+              "activity-frames/baymax/headphones/hug/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              200,
+              350,
+              350,
+              200,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/hug.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/hug/00.svg",
+              "activity-frames/baymax/wiredEarphones/hug/01.svg",
+              "activity-frames/baymax/wiredEarphones/hug/02.svg",
+              "activity-frames/baymax/wiredEarphones/hug/03.svg",
+              "activity-frames/baymax/wiredEarphones/hug/04.svg",
+              "activity-frames/baymax/wiredEarphones/hug/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              200,
+              350,
+              350,
+              200,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/hug.svg",
+            "loop": false
+          }
+        },
+        "flower": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/flower/00.svg",
+              "activity-frames/baymax/headphones/flower/01.svg",
+              "activity-frames/baymax/headphones/flower/02.svg",
+              "activity-frames/baymax/headphones/flower/03.svg",
+              "activity-frames/baymax/headphones/flower/04.svg",
+              "activity-frames/baymax/headphones/flower/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              200,
+              350,
+              350,
+              200,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/flower.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/flower/00.svg",
+              "activity-frames/baymax/wiredEarphones/flower/01.svg",
+              "activity-frames/baymax/wiredEarphones/flower/02.svg",
+              "activity-frames/baymax/wiredEarphones/flower/03.svg",
+              "activity-frames/baymax/wiredEarphones/flower/04.svg",
+              "activity-frames/baymax/wiredEarphones/flower/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              200,
+              350,
+              350,
+              200,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/flower.svg",
+            "loop": false
+          }
+        },
+        "low-battery": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/low-battery/00.svg",
+              "activity-frames/baymax/headphones/low-battery/01.svg",
+              "activity-frames/baymax/headphones/low-battery/02.svg",
+              "activity-frames/baymax/headphones/low-battery/03.svg"
+            ],
+            "durationsMs": [
+              350,
+              350,
+              350,
+              350
+            ],
+            "hiddenAccessoryFrames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "preview": "activity-animations/baymax/headphones/low-battery.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/low-battery/00.svg",
+              "activity-frames/baymax/wiredEarphones/low-battery/01.svg",
+              "activity-frames/baymax/wiredEarphones/low-battery/02.svg",
+              "activity-frames/baymax/wiredEarphones/low-battery/03.svg"
+            ],
+            "durationsMs": [
+              350,
+              350,
+              350,
+              350
+            ],
+            "hiddenAccessoryFrames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "preview": "activity-animations/baymax/wiredEarphones/low-battery.svg",
+            "loop": true
+          }
+        },
+        "expand": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/expand/00.svg",
+              "activity-frames/baymax/headphones/expand/01.svg",
+              "activity-frames/baymax/headphones/expand/02.svg",
+              "activity-frames/baymax/headphones/expand/03.svg",
+              "activity-frames/baymax/headphones/expand/04.svg",
+              "activity-frames/baymax/headphones/expand/05.svg",
+              "activity-frames/baymax/headphones/expand/06.svg",
+              "activity-frames/baymax/headphones/expand/07.svg",
+              "activity-frames/baymax/headphones/expand/08.svg",
+              "activity-frames/baymax/headphones/expand/09.svg",
+              "activity-frames/baymax/headphones/expand/10.svg",
+              "activity-frames/baymax/headphones/expand/11.svg",
+              "activity-frames/baymax/headphones/expand/12.svg",
+              "activity-frames/baymax/headphones/expand/13.svg",
+              "activity-frames/baymax/headphones/expand/14.svg"
+            ],
+            "durationsMs": [
+              110,
+              65,
+              60,
+              55,
+              55,
+              55,
+              55,
+              65,
+              55,
+              55,
+              55,
+              55,
+              65,
+              75,
+              140
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/headphones/expand.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/expand/00.svg",
+              "activity-frames/baymax/wiredEarphones/expand/01.svg",
+              "activity-frames/baymax/wiredEarphones/expand/02.svg",
+              "activity-frames/baymax/wiredEarphones/expand/03.svg",
+              "activity-frames/baymax/wiredEarphones/expand/04.svg",
+              "activity-frames/baymax/wiredEarphones/expand/05.svg",
+              "activity-frames/baymax/wiredEarphones/expand/06.svg",
+              "activity-frames/baymax/wiredEarphones/expand/07.svg",
+              "activity-frames/baymax/wiredEarphones/expand/08.svg",
+              "activity-frames/baymax/wiredEarphones/expand/09.svg",
+              "activity-frames/baymax/wiredEarphones/expand/10.svg",
+              "activity-frames/baymax/wiredEarphones/expand/11.svg",
+              "activity-frames/baymax/wiredEarphones/expand/12.svg",
+              "activity-frames/baymax/wiredEarphones/expand/13.svg",
+              "activity-frames/baymax/wiredEarphones/expand/14.svg"
+            ],
+            "durationsMs": [
+              110,
+              65,
+              60,
+              55,
+              55,
+              55,
+              55,
+              65,
+              55,
+              55,
+              55,
+              55,
+              65,
+              75,
+              140
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/baymax/wiredEarphones/expand.svg",
+            "loop": false
+          }
+        },
+        "collapse": {
+          "headphones": {
+            "frames": [
+              "activity-frames/baymax/headphones/expand/14.svg",
+              "activity-frames/baymax/headphones/expand/13.svg",
+              "activity-frames/baymax/headphones/expand/12.svg",
+              "activity-frames/baymax/headphones/expand/11.svg",
+              "activity-frames/baymax/headphones/expand/10.svg",
+              "activity-frames/baymax/headphones/expand/09.svg",
+              "activity-frames/baymax/headphones/expand/08.svg",
+              "activity-frames/baymax/headphones/expand/07.svg",
+              "activity-frames/baymax/headphones/expand/06.svg",
+              "activity-frames/baymax/headphones/expand/05.svg",
+              "activity-frames/baymax/headphones/expand/04.svg",
+              "activity-frames/baymax/headphones/expand/03.svg",
+              "activity-frames/baymax/headphones/expand/02.svg",
+              "activity-frames/baymax/headphones/expand/01.svg",
+              "activity-frames/baymax/headphones/expand/00.svg"
+            ],
+            "durationsMs": [
+              140,
+              75,
+              65,
+              55,
+              55,
+              55,
+              55,
+              65,
+              55,
+              55,
+              55,
+              55,
+              60,
+              65,
+              110
+            ],
+            "preview": "activity-animations/baymax/headphones/collapse.svg",
+            "loop": false,
+            "hiddenAccessoryFrames": []
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/baymax/wiredEarphones/expand/14.svg",
+              "activity-frames/baymax/wiredEarphones/expand/13.svg",
+              "activity-frames/baymax/wiredEarphones/expand/12.svg",
+              "activity-frames/baymax/wiredEarphones/expand/11.svg",
+              "activity-frames/baymax/wiredEarphones/expand/10.svg",
+              "activity-frames/baymax/wiredEarphones/expand/09.svg",
+              "activity-frames/baymax/wiredEarphones/expand/08.svg",
+              "activity-frames/baymax/wiredEarphones/expand/07.svg",
+              "activity-frames/baymax/wiredEarphones/expand/06.svg",
+              "activity-frames/baymax/wiredEarphones/expand/05.svg",
+              "activity-frames/baymax/wiredEarphones/expand/04.svg",
+              "activity-frames/baymax/wiredEarphones/expand/03.svg",
+              "activity-frames/baymax/wiredEarphones/expand/02.svg",
+              "activity-frames/baymax/wiredEarphones/expand/01.svg",
+              "activity-frames/baymax/wiredEarphones/expand/00.svg"
+            ],
+            "durationsMs": [
+              140,
+              75,
+              65,
+              55,
+              55,
+              55,
+              55,
+              65,
+              55,
+              55,
+              55,
+              55,
+              60,
+              65,
+              110
+            ],
+            "preview": "activity-animations/baymax/wiredEarphones/collapse.svg",
+            "loop": false,
+            "hiddenAccessoryFrames": []
+          }
+        }
+      }
+    },
+    "batman": {
+      "face": {
+        "headphones": {
+          "wearing": "wearing/batman/face/headphones.svg",
+          "rear": "overlays/batman/face/headphones-rear.svg",
+          "front": "overlays/batman/face/headphones-front.svg",
+          "connectFrames": [
+            "frames/batman/face/headphones/connect/00.svg",
+            "frames/batman/face/headphones/connect/01.svg",
+            "frames/batman/face/headphones/connect/02.svg",
+            "frames/batman/face/headphones/connect/03.svg",
+            "frames/batman/face/headphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/batman/face/headphones/connect/04.svg",
+            "frames/batman/face/headphones/connect/03.svg",
+            "frames/batman/face/headphones/connect/02.svg",
+            "frames/batman/face/headphones/connect/01.svg",
+            "frames/batman/face/headphones/connect/00.svg"
+          ],
+          "connect": "animations/batman/face/headphones/connect.svg",
+          "disconnect": "animations/batman/face/headphones/disconnect.svg"
+        },
+        "wiredEarphones": {
+          "wearing": "wearing/batman/face/wiredEarphones.svg",
+          "rear": "overlays/batman/face/wiredEarphones-rear.svg",
+          "front": "overlays/batman/face/wiredEarphones-front.svg",
+          "connectFrames": [
+            "frames/batman/face/wiredEarphones/connect/00.svg",
+            "frames/batman/face/wiredEarphones/connect/01.svg",
+            "frames/batman/face/wiredEarphones/connect/02.svg",
+            "frames/batman/face/wiredEarphones/connect/03.svg",
+            "frames/batman/face/wiredEarphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/batman/face/wiredEarphones/connect/04.svg",
+            "frames/batman/face/wiredEarphones/connect/03.svg",
+            "frames/batman/face/wiredEarphones/connect/02.svg",
+            "frames/batman/face/wiredEarphones/connect/01.svg",
+            "frames/batman/face/wiredEarphones/connect/00.svg"
+          ],
+          "connect": "animations/batman/face/wiredEarphones/connect.svg",
+          "disconnect": "animations/batman/face/wiredEarphones/disconnect.svg"
+        }
+      },
+      "body": {
+        "headphones": {
+          "wearing": "wearing/batman/body/headphones.svg",
+          "rear": "overlays/batman/body/headphones-rear.svg",
+          "front": "overlays/batman/body/headphones-front.svg",
+          "connectFrames": [
+            "frames/batman/body/headphones/connect/00.svg",
+            "frames/batman/body/headphones/connect/01.svg",
+            "frames/batman/body/headphones/connect/02.svg",
+            "frames/batman/body/headphones/connect/03.svg",
+            "frames/batman/body/headphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/batman/body/headphones/connect/04.svg",
+            "frames/batman/body/headphones/connect/03.svg",
+            "frames/batman/body/headphones/connect/02.svg",
+            "frames/batman/body/headphones/connect/01.svg",
+            "frames/batman/body/headphones/connect/00.svg"
+          ],
+          "connect": "animations/batman/body/headphones/connect.svg",
+          "disconnect": "animations/batman/body/headphones/disconnect.svg"
+        },
+        "wiredEarphones": {
+          "wearing": "wearing/batman/body/wiredEarphones.svg",
+          "rear": "overlays/batman/body/wiredEarphones-rear.svg",
+          "front": "overlays/batman/body/wiredEarphones-front.svg",
+          "connectFrames": [
+            "frames/batman/body/wiredEarphones/connect/00.svg",
+            "frames/batman/body/wiredEarphones/connect/01.svg",
+            "frames/batman/body/wiredEarphones/connect/02.svg",
+            "frames/batman/body/wiredEarphones/connect/03.svg",
+            "frames/batman/body/wiredEarphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/batman/body/wiredEarphones/connect/04.svg",
+            "frames/batman/body/wiredEarphones/connect/03.svg",
+            "frames/batman/body/wiredEarphones/connect/02.svg",
+            "frames/batman/body/wiredEarphones/connect/01.svg",
+            "frames/batman/body/wiredEarphones/connect/00.svg"
+          ],
+          "connect": "animations/batman/body/wiredEarphones/connect.svg",
+          "disconnect": "animations/batman/body/wiredEarphones/disconnect.svg"
+        }
+      },
+      "clips": {
+        "idle": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/idle/00.svg",
+              "activity-frames/batman/headphones/idle/01.svg",
+              "activity-frames/batman/headphones/idle/02.svg",
+              "activity-frames/batman/headphones/idle/03.svg"
+            ],
+            "durationsMs": [
+              1300,
+              600,
+              100,
+              1200
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/idle.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/idle/00.svg",
+              "activity-frames/batman/wiredEarphones/idle/01.svg",
+              "activity-frames/batman/wiredEarphones/idle/02.svg",
+              "activity-frames/batman/wiredEarphones/idle/03.svg"
+            ],
+            "durationsMs": [
+              1300,
+              600,
+              100,
+              1200
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/idle.svg",
+            "loop": true
+          }
+        },
+        "look": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/look/00.svg",
+              "activity-frames/batman/headphones/look/01.svg",
+              "activity-frames/batman/headphones/look/02.svg",
+              "activity-frames/batman/headphones/look/03.svg",
+              "activity-frames/batman/headphones/look/04.svg",
+              "activity-frames/batman/headphones/look/05.svg",
+              "activity-frames/batman/headphones/look/06.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              220,
+              320,
+              220,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/look.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/look/00.svg",
+              "activity-frames/batman/wiredEarphones/look/01.svg",
+              "activity-frames/batman/wiredEarphones/look/02.svg",
+              "activity-frames/batman/wiredEarphones/look/03.svg",
+              "activity-frames/batman/wiredEarphones/look/04.svg",
+              "activity-frames/batman/wiredEarphones/look/05.svg",
+              "activity-frames/batman/wiredEarphones/look/06.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              220,
+              320,
+              220,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/look.svg",
+            "loop": false
+          }
+        },
+        "walk": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/walk/00.svg",
+              "activity-frames/batman/headphones/walk/01.svg",
+              "activity-frames/batman/headphones/walk/02.svg",
+              "activity-frames/batman/headphones/walk/03.svg"
+            ],
+            "durationsMs": [
+              160,
+              160,
+              160,
+              160
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/walk.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/walk/00.svg",
+              "activity-frames/batman/wiredEarphones/walk/01.svg",
+              "activity-frames/batman/wiredEarphones/walk/02.svg",
+              "activity-frames/batman/wiredEarphones/walk/03.svg"
+            ],
+            "durationsMs": [
+              160,
+              160,
+              160,
+              160
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/walk.svg",
+            "loop": true
+          }
+        },
+        "greet": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/greet/00.svg",
+              "activity-frames/batman/headphones/greet/01.svg",
+              "activity-frames/batman/headphones/greet/02.svg",
+              "activity-frames/batman/headphones/greet/03.svg",
+              "activity-frames/batman/headphones/greet/04.svg",
+              "activity-frames/batman/headphones/greet/05.svg",
+              "activity-frames/batman/headphones/greet/06.svg",
+              "activity-frames/batman/headphones/greet/07.svg"
+            ],
+            "durationsMs": [
+              100,
+              160,
+              140,
+              140,
+              140,
+              140,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/greet.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/greet/00.svg",
+              "activity-frames/batman/wiredEarphones/greet/01.svg",
+              "activity-frames/batman/wiredEarphones/greet/02.svg",
+              "activity-frames/batman/wiredEarphones/greet/03.svg",
+              "activity-frames/batman/wiredEarphones/greet/04.svg",
+              "activity-frames/batman/wiredEarphones/greet/05.svg",
+              "activity-frames/batman/wiredEarphones/greet/06.svg",
+              "activity-frames/batman/wiredEarphones/greet/07.svg"
+            ],
+            "durationsMs": [
+              100,
+              160,
+              140,
+              140,
+              140,
+              140,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/greet.svg",
+            "loop": false
+          }
+        },
+        "hop": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/hop/00.svg",
+              "activity-frames/batman/headphones/hop/01.svg",
+              "activity-frames/batman/headphones/hop/02.svg",
+              "activity-frames/batman/headphones/hop/03.svg",
+              "activity-frames/batman/headphones/hop/04.svg",
+              "activity-frames/batman/headphones/hop/05.svg",
+              "activity-frames/batman/headphones/hop/06.svg",
+              "activity-frames/batman/headphones/hop/07.svg",
+              "activity-frames/batman/headphones/hop/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              110,
+              100,
+              100,
+              100,
+              130,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/hop.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/hop/00.svg",
+              "activity-frames/batman/wiredEarphones/hop/01.svg",
+              "activity-frames/batman/wiredEarphones/hop/02.svg",
+              "activity-frames/batman/wiredEarphones/hop/03.svg",
+              "activity-frames/batman/wiredEarphones/hop/04.svg",
+              "activity-frames/batman/wiredEarphones/hop/05.svg",
+              "activity-frames/batman/wiredEarphones/hop/06.svg",
+              "activity-frames/batman/wiredEarphones/hop/07.svg",
+              "activity-frames/batman/wiredEarphones/hop/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              110,
+              100,
+              100,
+              100,
+              130,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/hop.svg",
+            "loop": false
+          }
+        },
+        "yield": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/yield/00.svg",
+              "activity-frames/batman/headphones/yield/01.svg",
+              "activity-frames/batman/headphones/yield/02.svg",
+              "activity-frames/batman/headphones/yield/03.svg",
+              "activity-frames/batman/headphones/yield/04.svg",
+              "activity-frames/batman/headphones/yield/05.svg",
+              "activity-frames/batman/headphones/yield/06.svg"
+            ],
+            "durationsMs": [
+              60,
+              80,
+              80,
+              90,
+              90,
+              100,
+              150
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/yield.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/yield/00.svg",
+              "activity-frames/batman/wiredEarphones/yield/01.svg",
+              "activity-frames/batman/wiredEarphones/yield/02.svg",
+              "activity-frames/batman/wiredEarphones/yield/03.svg",
+              "activity-frames/batman/wiredEarphones/yield/04.svg",
+              "activity-frames/batman/wiredEarphones/yield/05.svg",
+              "activity-frames/batman/wiredEarphones/yield/06.svg"
+            ],
+            "durationsMs": [
+              60,
+              80,
+              80,
+              90,
+              90,
+              100,
+              150
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/yield.svg",
+            "loop": false
+          }
+        },
+        "sleep": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/sleep/00.svg",
+              "activity-frames/batman/headphones/sleep/01.svg",
+              "activity-frames/batman/headphones/sleep/02.svg",
+              "activity-frames/batman/headphones/sleep/03.svg"
+            ],
+            "durationsMs": [
+              480,
+              480,
+              480,
+              480
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/sleep.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/sleep/00.svg",
+              "activity-frames/batman/wiredEarphones/sleep/01.svg",
+              "activity-frames/batman/wiredEarphones/sleep/02.svg",
+              "activity-frames/batman/wiredEarphones/sleep/03.svg"
+            ],
+            "durationsMs": [
+              480,
+              480,
+              480,
+              480
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/sleep.svg",
+            "loop": true
+          }
+        },
+        "investigate": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/investigate/00.svg",
+              "activity-frames/batman/headphones/investigate/01.svg",
+              "activity-frames/batman/headphones/investigate/02.svg",
+              "activity-frames/batman/headphones/investigate/03.svg",
+              "activity-frames/batman/headphones/investigate/04.svg",
+              "activity-frames/batman/headphones/investigate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              300,
+              300,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/investigate.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/investigate/00.svg",
+              "activity-frames/batman/wiredEarphones/investigate/01.svg",
+              "activity-frames/batman/wiredEarphones/investigate/02.svg",
+              "activity-frames/batman/wiredEarphones/investigate/03.svg",
+              "activity-frames/batman/wiredEarphones/investigate/04.svg",
+              "activity-frames/batman/wiredEarphones/investigate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              180,
+              300,
+              300,
+              180,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/investigate.svg",
+            "loop": false
+          }
+        },
+        "music": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/music/00.svg",
+              "activity-frames/batman/headphones/music/01.svg",
+              "activity-frames/batman/headphones/music/02.svg",
+              "activity-frames/batman/headphones/music/03.svg"
+            ],
+            "durationsMs": [
+              220,
+              220,
+              220,
+              220
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/music.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/music/00.svg",
+              "activity-frames/batman/wiredEarphones/music/01.svg",
+              "activity-frames/batman/wiredEarphones/music/02.svg",
+              "activity-frames/batman/wiredEarphones/music/03.svg"
+            ],
+            "durationsMs": [
+              220,
+              220,
+              220,
+              220
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/music.svg",
+            "loop": true
+          }
+        },
+        "watch": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/watch/00.svg",
+              "activity-frames/batman/headphones/watch/01.svg",
+              "activity-frames/batman/headphones/watch/02.svg",
+              "activity-frames/batman/headphones/watch/03.svg"
+            ],
+            "durationsMs": [
+              850,
+              500,
+              90,
+              900
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/watch.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/watch/00.svg",
+              "activity-frames/batman/wiredEarphones/watch/01.svg",
+              "activity-frames/batman/wiredEarphones/watch/02.svg",
+              "activity-frames/batman/wiredEarphones/watch/03.svg"
+            ],
+            "durationsMs": [
+              850,
+              500,
+              90,
+              900
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/watch.svg",
+            "loop": true
+          }
+        },
+        "celebrate": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/celebrate/00.svg",
+              "activity-frames/batman/headphones/celebrate/01.svg",
+              "activity-frames/batman/headphones/celebrate/02.svg",
+              "activity-frames/batman/headphones/celebrate/03.svg",
+              "activity-frames/batman/headphones/celebrate/04.svg",
+              "activity-frames/batman/headphones/celebrate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              150,
+              180,
+              180,
+              150,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/celebrate.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/celebrate/00.svg",
+              "activity-frames/batman/wiredEarphones/celebrate/01.svg",
+              "activity-frames/batman/wiredEarphones/celebrate/02.svg",
+              "activity-frames/batman/wiredEarphones/celebrate/03.svg",
+              "activity-frames/batman/wiredEarphones/celebrate/04.svg",
+              "activity-frames/batman/wiredEarphones/celebrate/05.svg"
+            ],
+            "durationsMs": [
+              100,
+              150,
+              180,
+              180,
+              150,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/celebrate.svg",
+            "loop": false
+          }
+        },
+        "glide": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/glide/00.svg",
+              "activity-frames/batman/headphones/glide/01.svg",
+              "activity-frames/batman/headphones/glide/02.svg",
+              "activity-frames/batman/headphones/glide/03.svg",
+              "activity-frames/batman/headphones/glide/04.svg",
+              "activity-frames/batman/headphones/glide/05.svg",
+              "activity-frames/batman/headphones/glide/06.svg",
+              "activity-frames/batman/headphones/glide/07.svg",
+              "activity-frames/batman/headphones/glide/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              100,
+              120,
+              180,
+              120,
+              110,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/glide.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/glide/00.svg",
+              "activity-frames/batman/wiredEarphones/glide/01.svg",
+              "activity-frames/batman/wiredEarphones/glide/02.svg",
+              "activity-frames/batman/wiredEarphones/glide/03.svg",
+              "activity-frames/batman/wiredEarphones/glide/04.svg",
+              "activity-frames/batman/wiredEarphones/glide/05.svg",
+              "activity-frames/batman/wiredEarphones/glide/06.svg",
+              "activity-frames/batman/wiredEarphones/glide/07.svg",
+              "activity-frames/batman/wiredEarphones/glide/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              100,
+              120,
+              180,
+              120,
+              110,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/glide.svg",
+            "loop": false
+          }
+        },
+        "grapple": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/grapple/00.svg",
+              "activity-frames/batman/headphones/grapple/01.svg",
+              "activity-frames/batman/headphones/grapple/02.svg",
+              "activity-frames/batman/headphones/grapple/03.svg",
+              "activity-frames/batman/headphones/grapple/04.svg",
+              "activity-frames/batman/headphones/grapple/05.svg",
+              "activity-frames/batman/headphones/grapple/06.svg",
+              "activity-frames/batman/headphones/grapple/07.svg",
+              "activity-frames/batman/headphones/grapple/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              100,
+              120,
+              180,
+              120,
+              110,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/grapple.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/grapple/00.svg",
+              "activity-frames/batman/wiredEarphones/grapple/01.svg",
+              "activity-frames/batman/wiredEarphones/grapple/02.svg",
+              "activity-frames/batman/wiredEarphones/grapple/03.svg",
+              "activity-frames/batman/wiredEarphones/grapple/04.svg",
+              "activity-frames/batman/wiredEarphones/grapple/05.svg",
+              "activity-frames/batman/wiredEarphones/grapple/06.svg",
+              "activity-frames/batman/wiredEarphones/grapple/07.svg",
+              "activity-frames/batman/wiredEarphones/grapple/08.svg"
+            ],
+            "durationsMs": [
+              100,
+              100,
+              100,
+              120,
+              180,
+              120,
+              110,
+              170,
+              180
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/grapple.svg",
+            "loop": false
+          }
+        },
+        "perch": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/perch/00.svg",
+              "activity-frames/batman/headphones/perch/01.svg",
+              "activity-frames/batman/headphones/perch/02.svg",
+              "activity-frames/batman/headphones/perch/03.svg"
+            ],
+            "durationsMs": [
+              800,
+              600,
+              100,
+              800
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/perch.svg",
+            "loop": true
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/perch/00.svg",
+              "activity-frames/batman/wiredEarphones/perch/01.svg",
+              "activity-frames/batman/wiredEarphones/perch/02.svg",
+              "activity-frames/batman/wiredEarphones/perch/03.svg"
+            ],
+            "durationsMs": [
+              800,
+              600,
+              100,
+              800
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/perch.svg",
+            "loop": true
+          }
+        },
+        "expand": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/expand/00.svg",
+              "activity-frames/batman/headphones/expand/01.svg",
+              "activity-frames/batman/headphones/expand/02.svg",
+              "activity-frames/batman/headphones/expand/03.svg",
+              "activity-frames/batman/headphones/expand/04.svg",
+              "activity-frames/batman/headphones/expand/05.svg",
+              "activity-frames/batman/headphones/expand/06.svg",
+              "activity-frames/batman/headphones/expand/07.svg",
+              "activity-frames/batman/headphones/expand/08.svg",
+              "activity-frames/batman/headphones/expand/09.svg",
+              "activity-frames/batman/headphones/expand/10.svg",
+              "activity-frames/batman/headphones/expand/11.svg",
+              "activity-frames/batman/headphones/expand/12.svg",
+              "activity-frames/batman/headphones/expand/13.svg",
+              "activity-frames/batman/headphones/expand/14.svg"
+            ],
+            "durationsMs": [
+              90,
+              53,
+              49,
+              45,
+              45,
+              45,
+              45,
+              53,
+              45,
+              45,
+              45,
+              45,
+              53,
+              61,
+              115
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/headphones/expand.svg",
+            "loop": false
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/expand/00.svg",
+              "activity-frames/batman/wiredEarphones/expand/01.svg",
+              "activity-frames/batman/wiredEarphones/expand/02.svg",
+              "activity-frames/batman/wiredEarphones/expand/03.svg",
+              "activity-frames/batman/wiredEarphones/expand/04.svg",
+              "activity-frames/batman/wiredEarphones/expand/05.svg",
+              "activity-frames/batman/wiredEarphones/expand/06.svg",
+              "activity-frames/batman/wiredEarphones/expand/07.svg",
+              "activity-frames/batman/wiredEarphones/expand/08.svg",
+              "activity-frames/batman/wiredEarphones/expand/09.svg",
+              "activity-frames/batman/wiredEarphones/expand/10.svg",
+              "activity-frames/batman/wiredEarphones/expand/11.svg",
+              "activity-frames/batman/wiredEarphones/expand/12.svg",
+              "activity-frames/batman/wiredEarphones/expand/13.svg",
+              "activity-frames/batman/wiredEarphones/expand/14.svg"
+            ],
+            "durationsMs": [
+              90,
+              53,
+              49,
+              45,
+              45,
+              45,
+              45,
+              53,
+              45,
+              45,
+              45,
+              45,
+              53,
+              61,
+              115
+            ],
+            "hiddenAccessoryFrames": [],
+            "preview": "activity-animations/batman/wiredEarphones/expand.svg",
+            "loop": false
+          }
+        },
+        "collapse": {
+          "headphones": {
+            "frames": [
+              "activity-frames/batman/headphones/expand/14.svg",
+              "activity-frames/batman/headphones/expand/13.svg",
+              "activity-frames/batman/headphones/expand/12.svg",
+              "activity-frames/batman/headphones/expand/11.svg",
+              "activity-frames/batman/headphones/expand/10.svg",
+              "activity-frames/batman/headphones/expand/09.svg",
+              "activity-frames/batman/headphones/expand/08.svg",
+              "activity-frames/batman/headphones/expand/07.svg",
+              "activity-frames/batman/headphones/expand/06.svg",
+              "activity-frames/batman/headphones/expand/05.svg",
+              "activity-frames/batman/headphones/expand/04.svg",
+              "activity-frames/batman/headphones/expand/03.svg",
+              "activity-frames/batman/headphones/expand/02.svg",
+              "activity-frames/batman/headphones/expand/01.svg",
+              "activity-frames/batman/headphones/expand/00.svg"
+            ],
+            "durationsMs": [
+              115,
+              61,
+              53,
+              45,
+              45,
+              45,
+              45,
+              53,
+              45,
+              45,
+              45,
+              45,
+              49,
+              53,
+              90
+            ],
+            "preview": "activity-animations/batman/headphones/collapse.svg",
+            "loop": false,
+            "hiddenAccessoryFrames": []
+          },
+          "wiredEarphones": {
+            "frames": [
+              "activity-frames/batman/wiredEarphones/expand/14.svg",
+              "activity-frames/batman/wiredEarphones/expand/13.svg",
+              "activity-frames/batman/wiredEarphones/expand/12.svg",
+              "activity-frames/batman/wiredEarphones/expand/11.svg",
+              "activity-frames/batman/wiredEarphones/expand/10.svg",
+              "activity-frames/batman/wiredEarphones/expand/09.svg",
+              "activity-frames/batman/wiredEarphones/expand/08.svg",
+              "activity-frames/batman/wiredEarphones/expand/07.svg",
+              "activity-frames/batman/wiredEarphones/expand/06.svg",
+              "activity-frames/batman/wiredEarphones/expand/05.svg",
+              "activity-frames/batman/wiredEarphones/expand/04.svg",
+              "activity-frames/batman/wiredEarphones/expand/03.svg",
+              "activity-frames/batman/wiredEarphones/expand/02.svg",
+              "activity-frames/batman/wiredEarphones/expand/01.svg",
+              "activity-frames/batman/wiredEarphones/expand/00.svg"
+            ],
+            "durationsMs": [
+              115,
+              61,
+              53,
+              45,
+              45,
+              45,
+              45,
+              53,
+              45,
+              45,
+              45,
+              45,
+              49,
+              53,
+              90
+            ],
+            "preview": "activity-animations/batman/wiredEarphones/collapse.svg",
+            "loop": false,
+            "hiddenAccessoryFrames": []
+          }
+        }
+      }
+    },
+    "claude": {
+      "single": {
+        "headphones": {
+          "wearing": "wearing/claude/single/headphones.svg",
+          "rear": "overlays/claude/single/headphones-rear.svg",
+          "front": "overlays/claude/single/headphones-front.svg",
+          "connectFrames": [
+            "frames/claude/single/headphones/connect/00.svg",
+            "frames/claude/single/headphones/connect/01.svg",
+            "frames/claude/single/headphones/connect/02.svg",
+            "frames/claude/single/headphones/connect/03.svg",
+            "frames/claude/single/headphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/claude/single/headphones/connect/04.svg",
+            "frames/claude/single/headphones/connect/03.svg",
+            "frames/claude/single/headphones/connect/02.svg",
+            "frames/claude/single/headphones/connect/01.svg",
+            "frames/claude/single/headphones/connect/00.svg"
+          ],
+          "connect": "animations/claude/single/headphones/connect.svg",
+          "disconnect": "animations/claude/single/headphones/disconnect.svg"
+        },
+        "wiredEarphones": {
+          "wearing": "wearing/claude/single/wiredEarphones.svg",
+          "rear": "overlays/claude/single/wiredEarphones-rear.svg",
+          "front": "overlays/claude/single/wiredEarphones-front.svg",
+          "connectFrames": [
+            "frames/claude/single/wiredEarphones/connect/00.svg",
+            "frames/claude/single/wiredEarphones/connect/01.svg",
+            "frames/claude/single/wiredEarphones/connect/02.svg",
+            "frames/claude/single/wiredEarphones/connect/03.svg",
+            "frames/claude/single/wiredEarphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/claude/single/wiredEarphones/connect/04.svg",
+            "frames/claude/single/wiredEarphones/connect/03.svg",
+            "frames/claude/single/wiredEarphones/connect/02.svg",
+            "frames/claude/single/wiredEarphones/connect/01.svg",
+            "frames/claude/single/wiredEarphones/connect/00.svg"
+          ],
+          "connect": "animations/claude/single/wiredEarphones/connect.svg",
+          "disconnect": "animations/claude/single/wiredEarphones/disconnect.svg"
+        }
+      }
+    },
+    "default": {
+      "single": {
+        "headphones": {
+          "wearing": "wearing/default/single/headphones.svg",
+          "rear": "overlays/default/single/headphones-rear.svg",
+          "front": "overlays/default/single/headphones-front.svg",
+          "connectFrames": [
+            "frames/default/single/headphones/connect/00.svg",
+            "frames/default/single/headphones/connect/01.svg",
+            "frames/default/single/headphones/connect/02.svg",
+            "frames/default/single/headphones/connect/03.svg",
+            "frames/default/single/headphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/default/single/headphones/connect/04.svg",
+            "frames/default/single/headphones/connect/03.svg",
+            "frames/default/single/headphones/connect/02.svg",
+            "frames/default/single/headphones/connect/01.svg",
+            "frames/default/single/headphones/connect/00.svg"
+          ],
+          "connect": "animations/default/single/headphones/connect.svg",
+          "disconnect": "animations/default/single/headphones/disconnect.svg"
+        },
+        "wiredEarphones": {
+          "wearing": "wearing/default/single/wiredEarphones.svg",
+          "rear": "overlays/default/single/wiredEarphones-rear.svg",
+          "front": "overlays/default/single/wiredEarphones-front.svg",
+          "connectFrames": [
+            "frames/default/single/wiredEarphones/connect/00.svg",
+            "frames/default/single/wiredEarphones/connect/01.svg",
+            "frames/default/single/wiredEarphones/connect/02.svg",
+            "frames/default/single/wiredEarphones/connect/03.svg",
+            "frames/default/single/wiredEarphones/connect/04.svg"
+          ],
+          "disconnectFrames": [
+            "frames/default/single/wiredEarphones/connect/04.svg",
+            "frames/default/single/wiredEarphones/connect/03.svg",
+            "frames/default/single/wiredEarphones/connect/02.svg",
+            "frames/default/single/wiredEarphones/connect/01.svg",
+            "frames/default/single/wiredEarphones/connect/00.svg"
+          ],
+          "connect": "animations/default/single/wiredEarphones/connect.svg",
+          "disconnect": "animations/default/single/wiredEarphones/disconnect.svg"
+        }
+      }
+    }
+  },
+  "connectFrameDurationsMs": [
+    90,
+    85,
+    85,
+    90,
+    150
+  ],
+  "disconnectFrameDurationsMs": [
+    100,
+    90,
+    85,
+    85,
+    90
+  ],
+  "policy": {
+    "activeOutputOnly": true,
+    "musicIndependent": true,
+    "doNotForceBody": true,
+    "hideDuringSleepIfNoSafeHeadAnchor": true,
+    "reducedMotion": "instant",
+    "preserveAcrossHandoff": true
+  }
+}

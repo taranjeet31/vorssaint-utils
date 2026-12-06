@@ -924,7 +924,7 @@ enum CharacterPackLoader {
             locomotion: locomotion,
             expressions: Array((raw.expressions ?? [:]).keys).sorted(),
             gazeLimits: CharacterGazeLimits(maxX: 2.0, maxY: 1.5),
-            supportsAccessories: false,
+            supportsAccessories: true,
             supportsSteppedAnimation: true
         )
 
@@ -1191,7 +1191,7 @@ final class CharacterRegistry {
                 locomotion: ["float", "hop", "glide", "roll", "sidestep", "peek"],
                 expressions: CompanionExpression.allCases.map(\.rawValue),
                 gazeLimits: CharacterGazeLimits(maxX: 5, maxY: 4),
-                supportsAccessories: false,
+                supportsAccessories: true,
                 supportsSteppedAnimation: false
             ),
             traits: .balanced,

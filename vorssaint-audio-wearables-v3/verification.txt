@@ -1,0 +1,3 @@
+PASS: 573 generated SVGs + 229 source SVGs parse, unique IDs, no raster artwork, all manifest paths, role colors, smooth curved wired geometry, connection/removal timings, original activity timings and artwork preserved, reversed transformations, embedded gallery XML.
+PASS: Chromium HTML-content gallery: 12 tiles, all four per-character custom colors, static/animated tint, exact untagged artwork preservation, connect/disconnect, both transformations, reset, theme, SVG export; no page errors.
+LIMITATION: local file navigation blocked by test environment; HTML content used. Native macOS not tested. Gallery color changes reset to static wearing preview; native spec requires continuity.

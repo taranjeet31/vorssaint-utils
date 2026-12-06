@@ -145,7 +145,11 @@ struct MetricsTests {
                 NotchSettingsTabRowTests.run(suite)
                 NotchPresentationProbeArgumentTests.run(suite)
             }),
-            ("desktop-companion", { DesktopCompanionTests.run(suite) }),
+            ("desktop-companion", {
+                DesktopCompanionTests.run(suite)
+                AudioWearableTests.run(suite)
+            }),
+            ("audio-wearables", { AudioWearableTests.run(suite) }),
             ("switcher-model", { SwitcherModelFeatureTests.run(suite) }),
             ("notch-level", { NotchSliderEditingTests.run(suite) }),
             ("agents", { NotchAgentTests.run(suite) }),

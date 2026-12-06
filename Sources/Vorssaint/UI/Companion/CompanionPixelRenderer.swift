@@ -22,6 +22,10 @@ final class CompanionPixelRenderer: CompanionRenderer {
     private var nodePivots: [String: CGPoint] = [:]
     private var expressionImages: [String: CGImage] = [:]
     private var defaultEyesImage: CGImage?
+    private var wearableRearLayer: CALayer?
+    private var wearableFrontLayer: CALayer?
+    private var wearableState: AudioWearableRenderState = .empty
+    private var lastWearableKey: String?
     private var canvasSize: CGSize = CGSize(width: 128, height: 140)
     private var scaleToPoints: CGFloat = 1
     private var pixelGridSize: CGFloat = 4
@@ -68,6 +72,9 @@ final class CompanionPixelRenderer: CompanionRenderer {
         nodePivots.removeAll()
         expressionImages.removeAll()
         defaultEyesImage = nil
+        wearableRearLayer = nil
+        wearableFrontLayer = nil
+        lastWearableKey = nil
 
         let displayW = (cw * scaleToPoints).rounded()
         let displayH = (ch * scaleToPoints).rounded()
@@ -122,6 +129,34 @@ final class CompanionPixelRenderer: CompanionRenderer {
                 expressionImages[exprName] = img
             }
         }
+
+        // Attach shared wearable rear/front layers to the live body transform.
+        let bodyParent = nodeLayers["body"] ?? nodeLayers["root"] ?? rootLayer
+        let rear = CALayer()
+        rear.actions = Self.noActions
+        rear.magnificationFilter = .nearest
+        rear.minificationFilter = .nearest
+        rear.contentsScale = clampedScale
+        rear.bounds = CGRect(x: 0, y: 0, width: displayW, height: displayH)
+        rear.position = CGPoint(x: displayW * 0.5, y: displayH * 0.5)
+        rear.zPosition = -1
+        rear.isHidden = true
+        bodyParent.addSublayer(rear)
+        wearableRearLayer = rear
+
+        let front = CALayer()
+        front.actions = Self.noActions
+        front.magnificationFilter = .nearest
+        front.minificationFilter = .nearest
+        front.contentsScale = clampedScale
+        front.bounds = CGRect(x: 0, y: 0, width: displayW, height: displayH)
+        front.position = CGPoint(x: displayW * 0.5, y: displayH * 0.5)
+        front.zPosition = 10
+        front.isHidden = true
+        bodyParent.addSublayer(front)
+        wearableFrontLayer = front
+
+        refreshWearableLayers()
     }
 
     private func buildRigLayer(_ node: RigNode,
@@ -146,12 +181,26 @@ final class CompanionPixelRenderer: CompanionRenderer {
         }
 
         if !node.art.isEmpty {
-            layer.contents = CompanionSVGFragmentRasterizer.rasterize(
+            let image = CompanionSVGFragmentRasterizer.rasterize(
                 art: node.art,
                 canvasSize: canvasSize,
                 scale: rasterScale,
                 colorMap: paletteMap
             )
+            if node.id == "body" {
+                let artwork = CALayer()
+                artwork.actions = Self.noActions
+                artwork.magnificationFilter = .nearest
+                artwork.minificationFilter = .nearest
+                artwork.contentsScale = configuredScale
+                artwork.bounds = CGRect(origin: .zero, size: displaySize)
+                artwork.position = CGPoint(x: displaySize.width * 0.5, y: displaySize.height * 0.5)
+                artwork.zPosition = 0
+                artwork.contents = image
+                layer.addSublayer(artwork)
+            } else {
+                layer.contents = image
+            }
         }
 
         if let parent {
@@ -230,6 +279,109 @@ final class CompanionPixelRenderer: CompanionRenderer {
             layer.transform = transform
             layer.opacity = opacity
         }
+
+        // Hide wearable visually when a conflicting head prop (e.g. detectiveHat, chefHat, nightcap) is active,
+        // while preserving logical equipped state.
+        let conflictingHeadProps = ["detectiveHat", "chefHat", "nightcap"]
+        let hasConflictingProp = conflictingHeadProps.contains { propID in
+            guard let tuple = pose[propID], tuple.count == 6 else { return false }
+            return tuple[5] > 0.05
+        }
+        let shouldShow = wearableState.effectiveVisibleKind != .none && !hasConflictingProp
+        wearableRearLayer?.isHidden = !shouldShow
+        wearableFrontLayer?.isHidden = !shouldShow
+    }
+
+    func setWearableState(_ state: AudioWearableRenderState) {
+        guard state != wearableState else { return }
+        wearableState = state
+        refreshWearableLayers()
+    }
+
+    private func refreshWearableLayers() {
+        guard let pack, let rear = wearableRearLayer, let front = wearableFrontLayer else { return }
+        let kind = wearableState.effectiveVisibleKind
+        guard kind != .none else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            rear.isHidden = true
+            front.isHidden = true
+            rear.contents = nil
+            front.contents = nil
+            lastWearableKey = nil
+            CATransaction.commit()
+            return
+        }
+
+        let key = "\(pack.id)|\(kind.rawValue)|\(wearableState.phase.rawValue)|\(wearableState.frameIndex)|\(wearableState.palette.primaryHex)|\(Int(configuredSize))|\(Int(configuredScale))"
+        guard key != lastWearableKey else { return }
+        lastWearableKey = key
+
+        let catalog = AudioWearableAssetCatalog.shared
+        guard let slot = catalog.slotAssets(characterID: pack.id, form: "single", kind: kind) else { return }
+
+        let tintMap = wearableState.palette.roleColorMap
+        let pixelScale = max(2, configuredScale * max(1, configuredSize / 64))
+        let smoothScale = kind == .wiredEarphones ? max(4, configuredScale * max(2, configuredSize / 32)) : pixelScale
+
+        var rearImage: CGImage?
+        var frontImage: CGImage?
+
+        switch wearableState.phase {
+        case .none:
+            break
+        case .wearing:
+            if let rearURL = catalog.resolveURL(relativePath: slot.rear) {
+                rearImage = CompanionSVGFragmentRasterizer.rasterizeSVGFile(
+                    at: rearURL,
+                    canvasSize: canvasSize,
+                    scale: pixelScale,
+                    tintRoleColors: tintMap
+                )
+            }
+            if let frontURL = catalog.resolveURL(relativePath: slot.front) {
+                frontImage = CompanionSVGFragmentRasterizer.rasterizeSVGFile(
+                    at: frontURL,
+                    canvasSize: canvasSize,
+                    scale: smoothScale,
+                    tintRoleColors: tintMap
+                )
+            }
+        case .connecting, .disconnecting:
+            let frames = wearableState.phase == .connecting ? slot.connectFrames : slot.disconnectFrames
+            let idx = max(0, min(frames.count - 1, wearableState.frameIndex))
+            if let frameURL = catalog.resolveURL(relativePath: frames[idx]),
+               let svg = try? String(contentsOf: frameURL, encoding: .utf8) {
+                if let rearFragment = CompanionSVGFragmentRasterizer.extractGroup(id: "audio-wearable-rear", from: svg) {
+                    rearImage = CompanionSVGFragmentRasterizer.rasterize(
+                        art: rearFragment,
+                        canvasSize: canvasSize,
+                        scale: pixelScale,
+                        colorMap: [:],
+                        tintRoleColors: tintMap
+                    )
+                }
+                if let frontFragment = CompanionSVGFragmentRasterizer.extractGroup(id: "audio-wearable-front", from: svg) {
+                    frontImage = CompanionSVGFragmentRasterizer.rasterize(
+                        art: frontFragment,
+                        canvasSize: canvasSize,
+                        scale: smoothScale,
+                        colorMap: [:],
+                        tintRoleColors: tintMap
+                    )
+                }
+            }
+        }
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        front.magnificationFilter = kind == .wiredEarphones ? .trilinear : .nearest
+        front.minificationFilter = kind == .wiredEarphones ? .trilinear : .nearest
+        rear.contents = rearImage
+        front.contents = frontImage
+        rear.isHidden = false
+        front.isHidden = false
+        CATransaction.commit()
     }
 
     func reset() {
@@ -248,11 +400,33 @@ enum CompanionSVGFragmentRasterizer {
     static func rasterize(art: String,
                           canvasSize: CGSize,
                           scale: CGFloat,
-                          colorMap: [String: String]) -> CGImage? {
-        rasterize(art: art, canvasSize: canvasSize, scale: scale, colorMap: colorMap, strippingGroupIDs: [])
+                          colorMap: [String: String],
+                          tintRoleColors: [String: String] = [:]) -> CGImage? {
+        rasterize(art: art,
+                  canvasSize: canvasSize,
+                  scale: scale,
+                  colorMap: colorMap,
+                  tintRoleColors: tintRoleColors,
+                  strippingGroupIDs: [])
     }
 
-    private static let tagRegex = try? NSRegularExpression(pattern: "<(rect|path|ellipse|circle)\\s+([^>]*)/?>", options: [])
+    static func extractGroup(id groupID: String, from svg: String) -> String? {
+        let escaped = NSRegularExpression.escapedPattern(for: groupID)
+        let pattern = "<g\\b[^>]*\\bid=\"\(escaped)\"[^>]*>.*?</g>"
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else {
+            return nil
+        }
+        let ns = svg as NSString
+        guard let match = regex.firstMatch(in: svg, range: NSRange(location: 0, length: ns.length)) else {
+            return nil
+        }
+        return ns.substring(with: match.range)
+    }
+
+    private static let tokenTagRegex = try? NSRegularExpression(
+        pattern: "<(g|rect|path|ellipse|circle)\\s+([^>]*)/?>|</(g)>",
+        options: []
+    )
     private static let attrRegex = try? NSRegularExpression(pattern: "([a-zA-Z-]+)=\"([^\"]*)\"", options: [])
     private static let pathTokenRegex = try? NSRegularExpression(pattern: "[a-zA-Z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)", options: [])
     private static let viewBoxRegex = try? NSRegularExpression(pattern: "viewBox=\"\\s*([0-9.+-]+)\\s+([0-9.+-]+)\\s+([0-9.+-]+)\\s+([0-9.+-]+)\\s*\"", options: [])
@@ -261,6 +435,7 @@ enum CompanionSVGFragmentRasterizer {
                                  canvasSize: CGSize,
                                  scale: CGFloat,
                                  colorMap: [String: String] = [:],
+                                 tintRoleColors: [String: String] = [:],
                                  strippingGroupIDs: Set<String> = []) -> CGImage? {
         guard let svgString = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         let effectiveCanvas = parseViewBoxSize(from: svgString) ?? canvasSize
@@ -269,6 +444,7 @@ enum CompanionSVGFragmentRasterizer {
                          canvasSize: effectiveCanvas,
                          scale: scale * scaleAdjust,
                          colorMap: colorMap,
+                         tintRoleColors: tintRoleColors,
                          strippingGroupIDs: strippingGroupIDs)
     }
 
@@ -287,6 +463,7 @@ enum CompanionSVGFragmentRasterizer {
                           canvasSize: CGSize,
                           scale: CGFloat,
                           colorMap: [String: String],
+                          tintRoleColors: [String: String] = [:],
                           strippingGroupIDs: Set<String>) -> CGImage? {
         let filteredArt = strippingGroupIDs.isEmpty ? art : stripGroups(strippingGroupIDs, from: art)
         let width = max(1, Int((canvasSize.width * scale).rounded()))
@@ -311,7 +488,7 @@ enum CompanionSVGFragmentRasterizer {
 
         let elements = parseElements(from: filteredArt)
         for element in elements {
-            draw(element, in: ctx, colorMap: colorMap)
+            draw(element, in: ctx, colorMap: colorMap, tintRoleColors: tintRoleColors)
         }
         return ctx.makeImage()
     }
@@ -332,30 +509,58 @@ enum CompanionSVGFragmentRasterizer {
     private struct SVGElement {
         let tag: String
         let attrs: [String: String]
+        let isAntialiased: Bool
+        let groupOpacity: Double
     }
 
     private static func parseElements(from art: String) -> [SVGElement] {
         var result: [SVGElement] = []
-        guard let tagRegex, let attrRegex else { return result }
+        guard let tokenTagRegex, let attrRegex else { return result }
         let ns = art as NSString
-        let matches = tagRegex.matches(in: art, range: NSRange(location: 0, length: ns.length))
+        var groupStack: [(antialiased: Bool, opacity: Double)] = []
+        let matches = tokenTagRegex.matches(in: art, range: NSRange(location: 0, length: ns.length))
         for match in matches {
+            if match.range(at: 3).location != NSNotFound {
+                if !groupStack.isEmpty { groupStack.removeLast() }
+                continue
+            }
             let tag = ns.substring(with: match.range(at: 1))
             let attrString = ns.substring(with: match.range(at: 2))
+            let fullMatch = ns.substring(with: match.range)
             let attrNS = attrString as NSString
             var attrs: [String: String] = [:]
             for am in attrRegex.matches(in: attrString, range: NSRange(location: 0, length: attrNS.length)) {
                 attrs[attrNS.substring(with: am.range(at: 1))] = attrNS.substring(with: am.range(at: 2))
             }
-            result.append(SVGElement(tag: tag, attrs: attrs))
+
+            let parentAA = groupStack.last?.antialiased ?? false
+            let parentOpacity = groupStack.last?.opacity ?? 1.0
+            let localAA = (attrs["shape-rendering"] == "geometricPrecision") || parentAA
+            let localOpacity = parentOpacity * (Double(attrs["opacity"] ?? "1") ?? 1.0)
+
+            if tag == "g" {
+                if !fullMatch.hasSuffix("/>") {
+                    groupStack.append((antialiased: localAA, opacity: localOpacity))
+                }
+                continue
+            }
+            result.append(SVGElement(tag: tag, attrs: attrs, isAntialiased: localAA, groupOpacity: localOpacity))
         }
         return result
     }
 
-    private static func draw(_ element: SVGElement, in ctx: CGContext, colorMap: [String: String]) {
-        let fillHex = element.attrs["fill"] ?? "#000000"
-        let strokeHex = element.attrs["stroke"]
+    private static func draw(_ element: SVGElement,
+                             in ctx: CGContext,
+                             colorMap: [String: String],
+                             tintRoleColors: [String: String]) {
+        let rawFill = element.attrs["fill"] ?? "#000000"
+        let fillHex = element.attrs["data-tint-fill"].flatMap { tintRoleColors[$0] } ?? rawFill
+        let rawStroke = element.attrs["stroke"]
+        let strokeHex = element.attrs["data-tint-stroke"].flatMap { tintRoleColors[$0] } ?? rawStroke
         let strokeWidth = Double(element.attrs["stroke-width"] ?? "1") ?? 1.0
+        let elemOpacity = (Double(element.attrs["opacity"] ?? "1") ?? 1.0) * element.groupOpacity
+        let fillOpacity = elemOpacity * (Double(element.attrs["fill-opacity"] ?? "1") ?? 1.0)
+        let strokeOpacity = elemOpacity * (Double(element.attrs["stroke-opacity"] ?? "1") ?? 1.0)
 
         let path = CGMutablePath()
         switch element.tag {
@@ -389,36 +594,53 @@ enum CompanionSVGFragmentRasterizer {
             return
         }
 
-        if fillHex != "none", let fillColor = parseHexColor(fillHex, colorMap: colorMap) {
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        if element.isAntialiased {
+            ctx.setShouldAntialias(true)
+            ctx.setAllowsAntialiasing(true)
+        }
+
+        if fillHex != "none", let fillColor = parseHexColor(fillHex, colorMap: colorMap, alphaMultiplier: fillOpacity) {
             ctx.addPath(path)
             ctx.setFillColor(fillColor)
             ctx.fillPath()
         }
-        if let strokeHex, strokeHex != "none", let strokeColor = parseHexColor(strokeHex, colorMap: colorMap) {
+        if let strokeHex, strokeHex != "none",
+           let strokeColor = parseHexColor(strokeHex, colorMap: colorMap, alphaMultiplier: strokeOpacity) {
             ctx.addPath(path)
             ctx.setStrokeColor(strokeColor)
             ctx.setLineWidth(CGFloat(strokeWidth))
-            ctx.setLineCap(.square)
-            ctx.setLineJoin(.miter)
+            switch element.attrs["stroke-linecap"] {
+            case "round": ctx.setLineCap(.round)
+            case "butt": ctx.setLineCap(.butt)
+            default: ctx.setLineCap(.square)
+            }
+            switch element.attrs["stroke-linejoin"] {
+            case "round": ctx.setLineJoin(.round)
+            case "bevel": ctx.setLineJoin(.bevel)
+            default: ctx.setLineJoin(.miter)
+            }
             ctx.strokePath()
         }
     }
 
-    private static func parseHexColor(_ raw: String, colorMap: [String: String]) -> CGColor? {
+    private static func parseHexColor(_ raw: String, colorMap: [String: String], alphaMultiplier: Double = 1.0) -> CGColor? {
         let mapped = colorMap[raw.lowercased()] ?? colorMap[raw] ?? raw
         var hex = mapped.trimmingCharacters(in: .whitespacesAndNewlines)
         if hex.hasPrefix("#") { hex.removeFirst() }
         guard hex.count == 6 || hex.count == 8, let value = UInt64(hex, radix: 16) else { return nil }
+        let clampedAlpha = max(0.0, min(1.0, alphaMultiplier))
         if hex.count == 6 {
             let r = CGFloat((value >> 16) & 0xFF) / 255.0
             let g = CGFloat((value >> 8) & 0xFF) / 255.0
             let b = CGFloat(value & 0xFF) / 255.0
-            return CGColor(srgbRed: r, green: g, blue: b, alpha: 1.0)
+            return CGColor(srgbRed: r, green: g, blue: b, alpha: CGFloat(clampedAlpha))
         } else {
             let r = CGFloat((value >> 24) & 0xFF) / 255.0
             let g = CGFloat((value >> 16) & 0xFF) / 255.0
             let b = CGFloat((value >> 8) & 0xFF) / 255.0
-            let a = CGFloat(value & 0xFF) / 255.0
+            let a = (CGFloat(value & 0xFF) / 255.0) * CGFloat(clampedAlpha)
             return CGColor(srgbRed: r, green: g, blue: b, alpha: a)
         }
     }
@@ -495,12 +717,25 @@ enum CompanionSVGFragmentRasterizer {
                 guard let cx = nextDouble(), let cy = nextDouble(), let x = nextDouble(), let y = nextDouble() else { return }
                 cur = CGPoint(x: x, y: y)
                 path.addQuadCurve(to: cur, control: CGPoint(x: cx, y: cy))
+            case "q":
+                guard let dcx = nextDouble(), let dcy = nextDouble(), let dx = nextDouble(), let dy = nextDouble() else { return }
+                let ctrl = CGPoint(x: cur.x + CGFloat(dcx), y: cur.y + CGFloat(dcy))
+                cur = CGPoint(x: cur.x + CGFloat(dx), y: cur.y + CGFloat(dy))
+                path.addQuadCurve(to: cur, control: ctrl)
             case "C":
                 guard let c1x = nextDouble(), let c1y = nextDouble(),
                       let c2x = nextDouble(), let c2y = nextDouble(),
                       let x = nextDouble(), let y = nextDouble() else { return }
                 cur = CGPoint(x: x, y: y)
                 path.addCurve(to: cur, control1: CGPoint(x: c1x, y: c1y), control2: CGPoint(x: c2x, y: c2y))
+            case "c":
+                guard let dc1x = nextDouble(), let dc1y = nextDouble(),
+                      let dc2x = nextDouble(), let dc2y = nextDouble(),
+                      let dx = nextDouble(), let dy = nextDouble() else { return }
+                let c1 = CGPoint(x: cur.x + CGFloat(dc1x), y: cur.y + CGFloat(dc1y))
+                let c2 = CGPoint(x: cur.x + CGFloat(dc2x), y: cur.y + CGFloat(dc2y))
+                cur = CGPoint(x: cur.x + CGFloat(dx), y: cur.y + CGFloat(dy))
+                path.addCurve(to: cur, control1: c1, control2: c2)
             default:
                 idx += 1
             }

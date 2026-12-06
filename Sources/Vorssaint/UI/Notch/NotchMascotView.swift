@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vorssaint
 
 import AppKit
+import Combine
 import QuartzCore
 import SwiftUI
 
@@ -67,21 +68,45 @@ final class NotchMascotRig: NSObject {
     private var blinksResume: CFTimeInterval = 0
     private var configured = false
 
+    private let wearableRearContainer = CALayer()
+    private let wearableRearBand = CAShapeLayer()
+    private let wearableRearDetail = CAShapeLayer()
+    private let wearableFrontContainer = CALayer()
+    private let wearableFrontContrast = CAShapeLayer()
+    private let wearableFrontPrimary = CAShapeLayer()
+    private let wearableFrontDetail = CAShapeLayer()
+    private var wearableState: AudioWearableRenderState = .empty
+
     override init() {
         super.init()
         root.addSublayer(hopper)
         hopper.addSublayer(squasher)
         squasher.addSublayer(tilter)
+        tilter.addSublayer(wearableRearContainer)
+        wearableRearContainer.addSublayer(wearableRearBand)
+        wearableRearContainer.addSublayer(wearableRearDetail)
         for layer in [ears, antenna, bulb, fill, visor, shine] { tilter.addSublayer(layer) }
         tilter.addSublayer(attention)
+        tilter.addSublayer(wearableFrontContainer)
+        wearableFrontContainer.addSublayer(wearableFrontContrast)
+        wearableFrontContainer.addSublayer(wearableFrontPrimary)
+        wearableFrontContainer.addSublayer(wearableFrontDetail)
         attention.addSublayer(face)
         face.addSublayer(leftEye)
         face.addSublayer(rightEye)
         fill.mask = fillMask
         for layer in [root, hopper, squasher, tilter, attention, face, ears, antenna, bulb, fill, fillMask, visor, shine,
-                      leftEye, rightEye] {
+                      leftEye, rightEye,
+                      wearableRearContainer, wearableRearBand, wearableRearDetail,
+                      wearableFrontContainer, wearableFrontContrast, wearableFrontPrimary, wearableFrontDetail] {
             layer.actions = Self.noActions
         }
+        wearableRearContainer.isHidden = true
+        wearableFrontContainer.isHidden = true
+        wearableFrontContrast.lineCap = .round
+        wearableFrontContrast.lineJoin = .round
+        wearableFrontPrimary.lineCap = .round
+        wearableFrontPrimary.lineJoin = .round
         shine.fillColor = NotchMascotColor.shine.cgColor
         visor.fillColor = NotchMascotColor.visor.cgColor
     }
@@ -115,7 +140,9 @@ final class NotchMascotRig: NSObject {
         }
         let box = CGRect(x: 0, y: 0, width: size, height: size)
         root.bounds = box
-        for layer in [hopper, squasher, tilter, attention, face, ears, antenna, bulb, fill, fillMask, visor, shine] {
+        for layer in [hopper, squasher, tilter, attention, face, ears, antenna, bulb, fill, fillMask, visor, shine,
+                      wearableRearContainer, wearableRearBand, wearableRearDetail,
+                      wearableFrontContainer, wearableFrontContrast, wearableFrontPrimary, wearableFrontDetail] {
             layer.frame = box
             layer.contentsScale = scale
         }
@@ -162,6 +189,204 @@ final class NotchMascotRig: NSObject {
         leftEye.contentsScale = scale
         rightEye.contentsScale = scale
         apply(mood.expression, animated: false)
+        refreshWearableGeometry()
+    }
+
+    // MARK: Audio Wearables
+
+    func setWearableState(_ state: AudioWearableRenderState) {
+        guard state != wearableState else { return }
+        let geometryChanged = wearableState.kind != state.kind
+            || wearableState.phase != state.phase
+            || wearableState.frameIndex != state.frameIndex
+            || wearableState.isVisuallySuppressed != state.isVisuallySuppressed
+        wearableState = state
+        if geometryChanged {
+            refreshWearableGeometry()
+        } else {
+            applyWearableColors()
+        }
+    }
+
+    private func applyWearableColors() {
+        let palette = wearableState.palette
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        switch wearableState.effectiveVisibleKind {
+        case .none:
+            break
+        case .headphones:
+            wearableRearBand.fillColor = palette.primaryCGColor
+            wearableRearDetail.fillColor = palette.detailCGColor
+            wearableFrontPrimary.fillColor = palette.primaryCGColor
+            wearableFrontPrimary.strokeColor = nil
+            wearableFrontDetail.fillColor = palette.detailCGColor
+            wearableFrontContrast.fillColor = palette.contrastCGColor
+            wearableFrontContrast.strokeColor = nil
+        case .wiredEarphones:
+            wearableRearBand.fillColor = nil
+            wearableRearDetail.fillColor = nil
+            wearableFrontContrast.fillColor = nil
+            wearableFrontContrast.strokeColor = palette.contrastCGColor
+            wearableFrontPrimary.fillColor = palette.primaryCGColor
+            wearableFrontPrimary.strokeColor = palette.contrastCGColor
+            wearableFrontDetail.fillColor = nil
+            wearableFrontDetail.strokeColor = palette.primaryCGColor
+        }
+    }
+
+    private func refreshWearableGeometry() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+
+        let kind = wearableState.effectiveVisibleKind
+        guard kind != .none, size > 0 else {
+            wearableRearContainer.isHidden = true
+            wearableFrontContainer.isHidden = true
+            return
+        }
+
+        // Fit anchor proportions to actual body geometry (ball, egg, squircle, pill, robot).
+        let leftX: CGFloat
+        let rightX: CGFloat
+        let topY: CGFloat
+        let earY: CGFloat
+        let bottomY: CGFloat
+        if look.style == .robot {
+            leftX = 0.11; rightX = 0.89; topY = 0.24; earY = 0.59; bottomY = 0.94
+        } else {
+            switch look.shape {
+            case .ball:     leftX = 0.08; rightX = 0.92; topY = 0.12; earY = 0.54; bottomY = 0.96
+            case .egg:      leftX = 0.15; rightX = 0.85; topY = 0.10; earY = 0.56; bottomY = 0.96
+            case .squircle: leftX = 0.07; rightX = 0.93; topY = 0.15; earY = 0.55; bottomY = 0.95
+            case .pill:     leftX = 0.05; rightX = 0.95; topY = 0.28; earY = 0.58; bottomY = 0.88
+            }
+        }
+
+        let staging: [(offsetY: CGFloat, opacity: Float)] = [
+            (-0.18, 0.0), (-0.11, 0.45), (-0.05, 0.80), (0.015, 1.0), (0.0, 1.0)
+        ]
+        let stageIndex: Int
+        switch wearableState.phase {
+        case .none: stageIndex = 0
+        case .wearing: stageIndex = 4
+        case .connecting: stageIndex = max(0, min(4, wearableState.frameIndex))
+        case .disconnecting: stageIndex = max(0, min(4, 4 - wearableState.frameIndex))
+        }
+        let stage = staging[stageIndex]
+        let yShift = stage.offsetY * size
+
+        wearableRearContainer.opacity = stage.opacity
+        wearableFrontContainer.opacity = stage.opacity
+        wearableRearContainer.transform = CATransform3DMakeTranslation(0, yShift, 0)
+        wearableFrontContainer.transform = CATransform3DMakeTranslation(0, yShift, 0)
+
+        switch kind {
+        case .none:
+            wearableRearContainer.isHidden = true
+            wearableFrontContainer.isHidden = true
+
+        case .headphones:
+            wearableRearContainer.isHidden = false
+            wearableFrontContainer.isHidden = false
+
+            let bandThick = max(2.2, size * 0.095)
+            let bandTop = max(0.02 * size, (topY - 0.06) * size)
+            let lx = leftX * size - bandThick * 0.35
+            let rx = rightX * size + bandThick * 0.35
+            let ey = earY * size
+
+            let bandPath = CGMutablePath()
+            bandPath.move(to: CGPoint(x: lx, y: ey))
+            bandPath.addLine(to: CGPoint(x: lx, y: bandTop + (ey - bandTop) * 0.45))
+            bandPath.addQuadCurve(to: CGPoint(x: size * 0.5, y: bandTop),
+                                  control: CGPoint(x: lx, y: bandTop))
+            bandPath.addQuadCurve(to: CGPoint(x: rx, y: bandTop + (ey - bandTop) * 0.45),
+                                  control: CGPoint(x: rx, y: bandTop))
+            bandPath.addLine(to: CGPoint(x: rx, y: ey))
+            wearableRearBand.path = bandPath.copy(strokingWithWidth: bandThick, lineCap: .round, lineJoin: .round, miterLimit: 2)
+
+            let detailPath = CGMutablePath()
+            let insetX = (rx - lx) * 0.16
+            detailPath.move(to: CGPoint(x: lx + insetX, y: bandTop + bandThick * 0.25))
+            detailPath.addQuadCurve(to: CGPoint(x: rx - insetX, y: bandTop + bandThick * 0.25),
+                                    control: CGPoint(x: size * 0.5, y: bandTop - bandThick * 0.15))
+            wearableRearDetail.path = detailPath.copy(strokingWithWidth: max(1.0, bandThick * 0.35), lineCap: .round, lineJoin: .round, miterLimit: 2)
+
+            let cupW = max(3.0, size * 0.115)
+            let cupH = max(5.5, size * 0.23)
+            let cupR = cupW * 0.42
+            let leftCup = CGRect(x: leftX * size - cupW * 0.55, y: ey - cupH * 0.5, width: cupW, height: cupH)
+            let rightCup = CGRect(x: rightX * size - cupW * 0.45, y: ey - cupH * 0.5, width: cupW, height: cupH)
+
+            let cupPath = CGMutablePath()
+            cupPath.addRoundedRect(in: leftCup, cornerWidth: cupR, cornerHeight: cupR)
+            cupPath.addRoundedRect(in: rightCup, cornerWidth: cupR, cornerHeight: cupR)
+            wearableFrontPrimary.path = cupPath
+
+            let innerPad = CGMutablePath()
+            let padInset = max(0.8, cupW * 0.18)
+            innerPad.addRoundedRect(in: leftCup.insetBy(dx: padInset, dy: padInset), cornerWidth: cupR * 0.7, cornerHeight: cupR * 0.7)
+            innerPad.addRoundedRect(in: rightCup.insetBy(dx: padInset, dy: padInset), cornerWidth: cupR * 0.7, cornerHeight: cupR * 0.7)
+            wearableFrontDetail.path = innerPad
+
+            let accentPath = CGMutablePath()
+            let accentH = max(1.0, cupH * 0.16)
+            accentPath.addRoundedRect(in: CGRect(x: leftCup.minX + padInset, y: leftCup.minY + padInset, width: leftCup.width - padInset * 2, height: accentH), cornerWidth: 0.5, cornerHeight: 0.5)
+            accentPath.addRoundedRect(in: CGRect(x: rightCup.minX + padInset, y: rightCup.minY + padInset, width: rightCup.width - padInset * 2, height: accentH), cornerWidth: 0.5, cornerHeight: 0.5)
+            wearableFrontContrast.path = accentPath
+
+        case .wiredEarphones:
+            wearableRearContainer.isHidden = true
+            wearableFrontContainer.isHidden = false
+
+            let budW = max(2.4, size * 0.085)
+            let budH = max(3.6, size * 0.125)
+            let budR = budW * 0.45
+            let stemW = max(1.1, budW * 0.42)
+            let stemH = max(1.8, size * 0.055)
+            let ey = earY * size
+            let lx = leftX * size
+            let rx = rightX * size
+
+            let leftBud = CGRect(x: lx - budW * 0.45, y: ey - budH * 0.5, width: budW, height: budH)
+            let rightBud = CGRect(x: rx - budW * 0.55, y: ey - budH * 0.5, width: budW, height: budH)
+            let leftStem = CGRect(x: leftBud.maxX - stemW, y: leftBud.maxY - stemH * 0.2, width: stemW, height: stemH)
+            let rightStem = CGRect(x: rightBud.minX, y: rightBud.maxY - stemH * 0.2, width: stemW, height: stemH)
+
+            let budPath = CGMutablePath()
+            budPath.addRoundedRect(in: leftBud, cornerWidth: budR, cornerHeight: budR)
+            budPath.addRoundedRect(in: leftStem, cornerWidth: stemW * 0.35, cornerHeight: stemW * 0.35)
+            budPath.addRoundedRect(in: rightBud, cornerWidth: budR, cornerHeight: budR)
+            budPath.addRoundedRect(in: rightStem, cornerWidth: stemW * 0.35, cornerHeight: stemW * 0.35)
+            wearableFrontPrimary.path = budPath
+            wearableFrontPrimary.lineWidth = max(0.5, size * 0.012)
+
+            let joinX = size * 0.5
+            let joinY = min(0.94 * size, bottomY * size + 0.01 * size)
+            let cableEndY = min(0.99 * size, joinY + max(2.0, size * 0.06))
+            let cablePath = CGMutablePath()
+            cablePath.move(to: CGPoint(x: leftStem.midX, y: leftStem.maxY))
+            cablePath.addQuadCurve(to: CGPoint(x: joinX, y: joinY),
+                                   control: CGPoint(x: leftStem.midX, y: joinY - size * 0.02))
+            cablePath.move(to: CGPoint(x: rightStem.midX, y: rightStem.maxY))
+            cablePath.addQuadCurve(to: CGPoint(x: joinX, y: joinY),
+                                   control: CGPoint(x: rightStem.midX, y: joinY - size * 0.02))
+            cablePath.move(to: CGPoint(x: joinX, y: joinY))
+            cablePath.addQuadCurve(to: CGPoint(x: joinX - size * 0.01, y: cableEndY),
+                                   control: CGPoint(x: joinX, y: (joinY + cableEndY) * 0.5))
+
+            let innerWidth = max(1.1, size * 0.024)
+            let outerWidth = innerWidth + max(0.8, size * 0.016)
+            wearableFrontContrast.path = cablePath
+            wearableFrontContrast.lineWidth = outerWidth
+            wearableFrontDetail.path = cablePath
+            wearableFrontDetail.lineWidth = innerWidth
+        }
+
+        applyWearableColors()
     }
 
     // MARK: Faces
@@ -871,6 +1096,7 @@ final class NotchMascotHostView: NSView {
     }
     private var pointerArea: NSTrackingArea?
     private var playedReaction: UUID?
+    private var wearableCancellable: AnyCancellable?
     /// A fresh reaction for a strip not yet in its window.
     private var waitingReaction: (event: NotchMascotReactionEvent, lift: CGFloat)?
     /// The pointer resting on it for a moment is a pat on the head.
@@ -895,6 +1121,18 @@ final class NotchMascotHostView: NSView {
            initialPack.usesBuiltInVectorRig != true {
             mascot.root.isHidden = true
         }
+        wearableCancellable = AudioWearableService.shared.$renderState
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] state in
+                guard let self else { return }
+                self.mascot.setWearableState(state)
+                self.packRenderer?.setWearableState(state)
+                if var mixer = self.packMixer {
+                    let sampled = mixer.sample(at: CACurrentMediaTime(), reducedMotion: self.mascot.reduceMotion)
+                    self.packMixer = mixer
+                    self.packRenderer?.apply(pose: sampled.pose, expression: sampled.expression, facing: .right, reducedMotion: self.mascot.reduceMotion)
+                }
+            }
         setAccessibilityElement(false)
     }
 
@@ -1196,6 +1434,7 @@ final class NotchMascotHostView: NSView {
                 frameRenderer.fitFaceTightly = true
                 frameRenderer.setFrameState(presentationState: .face, clipID: "idle", frameIndex: 0)
             }
+            renderer.setWearableState(AudioWearableService.shared.renderState)
             if var mixer = packMixer {
                 mixer.setExpression(Self.mapMoodToExpression(mood))
                 let sampled = mixer.sample(at: CACurrentMediaTime(), reducedMotion: reduceMotion)
@@ -1205,6 +1444,7 @@ final class NotchMascotHostView: NSView {
             if isOnScreen && idles { startPackLoopIfNeeded() }
         } else {
             mascot.root.isHidden = false
+            mascot.setWearableState(AudioWearableService.shared.renderState)
             packRenderer?.rootLayer.isHidden = true
             packDisplayLink?.invalidate()
             packDisplayLink = nil

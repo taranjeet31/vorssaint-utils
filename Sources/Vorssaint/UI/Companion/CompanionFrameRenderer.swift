@@ -12,6 +12,8 @@ private final class CompanionFrameTextureCache {
     static let shared = CompanionFrameTextureCache()
     private let lock = NSLock()
     private var cache: [String: (image: CGImage, contentBounds: CGRect)] = [:]
+    private var order: [String] = []
+    private let maxEntries = 400
 
     func get(key: String) -> (image: CGImage, contentBounds: CGRect)? {
         lock.lock()
@@ -21,6 +23,13 @@ private final class CompanionFrameTextureCache {
 
     func set(key: String, image: CGImage, contentBounds: CGRect) {
         lock.lock()
+        if cache[key] == nil {
+            order.append(key)
+            while order.count > maxEntries {
+                let evicted = order.removeFirst()
+                cache.removeValue(forKey: evicted)
+            }
+        }
         cache[key] = (image, contentBounds)
         lock.unlock()
     }
@@ -49,6 +58,7 @@ final class CompanionFrameRenderer: CompanionRenderer {
     private var activePresentationState: CompanionPresentationState = .body
     private var activeClipID: String = "idle"
     private var activeFrameIndex: Int = 0
+    private var wearableState: AudioWearableRenderState = .empty
 
     // Dirty-checking state to eliminate redundant CATransaction work when holding frames
     private var lastAppliedKey: String?
@@ -126,16 +136,33 @@ final class CompanionFrameRenderer: CompanionRenderer {
         self.activeFrameIndex = frameIndex
     }
 
+    func setWearableState(_ state: AudioWearableRenderState) {
+        self.wearableState = state
+    }
+
     func apply(pose: [String: [Double]],
                expression: CompanionExpressionState,
                facing: CompanionFacingDirection,
                reducedMotion: Bool) {
         guard let pack else { return }
 
-        let relativePath = resolveFramePath(pack: pack, expression: expression)
+        let wearableResolution = AudioWearableAssetCatalog.shared.frameAssetPath(
+            characterID: pack.id,
+            presentationState: activePresentationState,
+            clipID: activeClipID,
+            frameIndex: activeFrameIndex,
+            wearable: wearableState
+        )
+        let usesWearableAsset = wearableResolution != nil
+        let relativePath = wearableResolution?.path ?? resolveFramePath(pack: pack, expression: expression)
         let strippedGroups: Set<String> = stripIllustrativeProps ? ["ledge-reference", "grapple-line"] : []
-        let cacheKey = cacheKeyFor(packID: pack.id, relativePath: relativePath, rasterScale: rasterScale,
-                                   paletteID: configuredPaletteID, stripping: strippedGroups)
+        let tintRoles = usesWearableAsset ? wearableState.palette.roleColorMap : [:]
+        let effectiveScale = (usesWearableAsset && wearableState.effectiveVisibleKind == .wiredEarphones)
+            ? max(4, rasterScale * 2)
+            : rasterScale
+        let wearableTag = usesWearableAsset ? "\(wearableState.effectiveVisibleKind.rawValue)|\(wearableState.palette.primaryHex)" : ""
+        let cacheKey = cacheKeyFor(packID: pack.id, relativePath: relativePath, rasterScale: effectiveScale,
+                                   paletteID: configuredPaletteID, wearableTag: wearableTag, stripping: strippedGroups)
 
         let maxGazePx = activePresentationState == .face
             ? max(1.5, (configuredSize / 14.0).rounded())
@@ -149,7 +176,10 @@ final class CompanionFrameRenderer: CompanionRenderer {
         }
 
         let entry = cachedEntry(relativePath: relativePath, cacheKey: cacheKey, pack: pack,
-                                rasterScale: rasterScale, paletteID: configuredPaletteID, stripping: strippedGroups)
+                                rasterScale: effectiveScale, paletteID: configuredPaletteID,
+                                usesWearableCatalog: usesWearableAsset,
+                                tintRoleColors: tintRoles,
+                                stripping: strippedGroups)
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -239,9 +269,10 @@ final class CompanionFrameRenderer: CompanionRenderer {
                              relativePath: String,
                              rasterScale: CGFloat,
                              paletteID: String?,
+                             wearableTag: String = "",
                              stripping: Set<String>) -> String {
         let stripKey = stripping.isEmpty ? "" : stripping.sorted().joined(separator: ",")
-        return "\(packID)|\(relativePath)|\(Int(rasterScale))|\(paletteID ?? "")|\(stripKey)"
+        return "\(packID)|\(relativePath)|\(Int(rasterScale))|\(paletteID ?? "")|\(wearableTag)|\(stripKey)"
     }
 
     private func cachedEntry(relativePath: String,
@@ -249,11 +280,16 @@ final class CompanionFrameRenderer: CompanionRenderer {
                              pack: CharacterPack,
                              rasterScale: CGFloat,
                              paletteID: String?,
+                             usesWearableCatalog: Bool = false,
+                             tintRoleColors: [String: String] = [:],
                              stripping: Set<String>) -> (image: CGImage, contentBounds: CGRect)? {
         if let cached = CompanionFrameTextureCache.shared.get(key: cacheKey) {
             return cached
         }
-        guard !relativePath.isEmpty, let url = pack.resolveAssetURL(relativePath: relativePath) else {
+        let resolvedURL: URL? = usesWearableCatalog
+            ? AudioWearableAssetCatalog.shared.resolveURL(relativePath: relativePath)
+            : pack.resolveAssetURL(relativePath: relativePath)
+        guard !relativePath.isEmpty, let url = resolvedURL else {
             return nil
         }
         let paletteMap = pack.palettes?.first(where: { $0.id == paletteID })?.colorMap ?? [:]
@@ -262,6 +298,7 @@ final class CompanionFrameRenderer: CompanionRenderer {
             canvasSize: canvasSize,
             scale: rasterScale,
             colorMap: paletteMap,
+            tintRoleColors: tintRoleColors,
             strippingGroupIDs: stripping
         ) else {
             return nil

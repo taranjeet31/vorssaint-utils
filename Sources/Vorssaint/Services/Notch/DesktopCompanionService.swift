@@ -60,6 +60,11 @@ final class DesktopCompanionService: ObservableObject {
     private var independentActivities: Bool = true
     private var cursorInteractions: Bool = true
     private var compactDesktopEnabled: Bool = false
+    private var thoughtsEnabled: Bool = true
+    private var pinnedRemindersEnabled: Bool = true
+    private var reminderGuardianEnabled: Bool = true
+    private var pauseThoughtsInGuardianMode: Bool = true
+    private var thoughtPreferences: CompanionThoughtPreferences = .load()
 
     // Cooperating subsystems
     private var machine = DesktopCompanionMachine()
@@ -74,6 +79,12 @@ final class DesktopCompanionService: ObservableObject {
     )
     private var presentationTimer: Timer?
     private var presentationCompletion: ((CompanionPresentationTransitionOutcome) -> Void)?
+    private var thinkingCloudPanel: DesktopCompanionThinkingCloudPanel?
+    private var pinnedCloudPanels: [UUID: DesktopCompanionThinkingCloudPanel] = [:]
+    private var thoughtScheduler = CompanionThoughtScheduler()
+    private var guardianActiveAnchorID: String?
+    private var guardianVisitedAnchorIDs: [String] = []
+    private var guardianDragDebounceWork: DispatchWorkItem?
     private var lastLowBatteryReactionAt: TimeInterval = -.infinity
     private var isLowBatteryActive: Bool = false
     private var world = DesktopCompanionWorldModel()
@@ -183,6 +194,19 @@ final class DesktopCompanionService: ObservableObject {
         independentActivities = defaults.object(forKey: DefaultsKey.notchMascotDesktopIndependentActivities) as? Bool ?? true
         cursorInteractions = defaults.object(forKey: DefaultsKey.notchMascotDesktopCursorInteractions) as? Bool ?? true
         compactDesktopEnabled = defaults.bool(forKey: DefaultsKey.notchMascotDesktopCompactEnabled)
+        thoughtsEnabled = defaults.object(forKey: DefaultsKey.notchMascotDesktopThoughtsEnabled) as? Bool ?? true
+        pinnedRemindersEnabled = defaults.object(forKey: DefaultsKey.notchMascotPinnedRemindersEnabled) as? Bool ?? true
+        reminderGuardianEnabled = defaults.object(forKey: DefaultsKey.notchMascotReminderGuardianEnabled) as? Bool ?? true
+        pauseThoughtsInGuardianMode = defaults.object(forKey: DefaultsKey.notchMascotPauseThoughtsInGuardianMode) as? Bool ?? true
+        let nextThoughtPrefs = CompanionThoughtPreferences.load(from: defaults)
+        if nextThoughtPrefs != thoughtPreferences {
+            thoughtPreferences = nextThoughtPrefs
+            thoughtScheduler.reschedule(at: clock.now, preferences: nextThoughtPrefs)
+        }
+        if !thoughtsEnabled {
+            thinkingCloudPanel?.hide(animated: false)
+            hideAllPinnedReminderPanels()
+        }
 
         let requestedCharacterID = defaults.string(forKey: DefaultsKey.notchMascotCharacterID)
             ?? CharacterRegistry.shared.defaultCharacterID
@@ -194,6 +218,7 @@ final class DesktopCompanionService: ObservableObject {
             actionPlanner.reset()
             panelHost?.clearEffects()
             panelHost?.setGrappleWorldAnchor(nil)
+            thinkingCloudPanel?.hide(animated: false)
             setExplicitInteractionMode(false)
             activePack = resolvedPack
             characterID = resolvedPack.id
@@ -202,6 +227,7 @@ final class DesktopCompanionService: ObservableObject {
             presentationState = presentationController.state
         }
         paletteID = defaults.string(forKey: DefaultsKey.notchMascotPaletteID) ?? "classic"
+        AudioWearableService.shared.syncFromPreferences(defaults: defaults)
 
         behaviorEngine.configure(personality: personality, frequency: explorationFrequency)
         world.updateDisplays(currentDisplays())
@@ -228,9 +254,11 @@ final class DesktopCompanionService: ObservableObject {
         applyCommandResult(result)
         if !enabled {
             destroyPanelHost()
+            hideAllPinnedReminderPanels()
         } else {
             refreshSuspensionFromSystem()
             updatePanelAppearanceIfVisible()
+            syncPinnedReminderPanels()
         }
         publishState()
     }
@@ -288,7 +316,12 @@ final class DesktopCompanionService: ObservableObject {
             panelHost?.setPresentationState(.face, clipID: "idle", frameIndex: 0)
             requestPresentationMode(.body, pendingIntent: .explore, explicit: true) { [weak self] _ in
                 guard let self, self.isEnabled, self.activeSuspensionReasons.isEmpty else { return }
-                let dest = self.pickNonPingPongDestination(on: targetDisplay, homeAnchor: homeInfo?.anchor)
+                let dest: CGPoint
+                if self.isGuardianModeActive, let guardian = self.pickGuardianDestination(displays: [targetDisplay]) {
+                    dest = guardian.point
+                } else {
+                    dest = self.pickNonPingPongDestination(on: targetDisplay, homeAnchor: homeInfo?.anchor)
+                }
                 self.moveCompanion(to: dest, action: .float, on: targetDisplay, priority: .userCommand)
             }
             publishState()
@@ -319,6 +352,7 @@ final class DesktopCompanionService: ObservableObject {
         windowTracker.setAttachedWindowID(nil)
         panelHost?.clearEffects()
         panelHost?.setGrappleWorldAnchor(nil)
+        thinkingCloudPanel?.hide(animated: !reduceMotionEnabled)
 
         let displays = currentDisplays()
         let homeInfo = resolveHomeInfo(in: displays)
@@ -443,6 +477,7 @@ final class DesktopCompanionService: ObservableObject {
             windowTracker.stop()
             actionPlanner.reset()
             cancelPresentationTransition()
+            thinkingCloudPanel?.hide(animated: false)
             presentationController.preemptForSafety(
                 resetToFace: reason == .screenLocked || reason == .systemSleeping,
                 at: clock.now
@@ -485,6 +520,7 @@ final class DesktopCompanionService: ObservableObject {
 
     private func startSubsystemsIfActive() {
         guard isEnabled, activeSuspensionReasons.isEmpty else { return }
+        AudioWearableService.shared.startIfNeeded()
         windowTracker.start()
         subscribeToMediaIfNeeded()
         syncPointerSamplingState()
@@ -497,6 +533,11 @@ final class DesktopCompanionService: ObservableObject {
         stopPointerSampling()
         windowTracker.stop()
         unsubscribeFromMedia()
+        thoughtScheduler.clearOnSuspension()
+        hideAllPinnedReminderPanels()
+        if !NotchMascotSupport.isEnabled() {
+            AudioWearableService.shared.stop()
+        }
         pointerAvoidance.reset()
         actionPlanner.reset()
         mediaClassifier.reset()
@@ -563,6 +604,26 @@ final class DesktopCompanionService: ObservableObject {
             }
         }
 
+        // Evaluate autonomous thinking cloud schedule (independent of multi-mode).
+        let isRestingNow: Bool
+        if case .restingOnDesktop = state { isRestingNow = true } else { isRestingNow = false }
+        let isIncompatibleNow = explicitInteractionMode || presentationController.state.isTransitioning || !isRestingNow
+        AudioWearableService.shared.setSwitchEligible(!isIncompatibleNow)
+
+        if case .restingOnDesktop = state,
+           thoughtScheduler.evaluate(
+               at: now,
+               thoughtsEnabled: thoughtsEnabled,
+               isQuiet: quietMode,
+               isReduceWhileWorking: reduceWhileWorking,
+               isSuspended: !activeSuspensionReasons.isEmpty,
+               isPausedForGuardian: isGuardianModeActive && pauseThoughtsInGuardianMode,
+               isThoughtVisible: thinkingCloudPanel?.isVisible ?? false,
+               preferences: thoughtPreferences
+           ) {
+            showRandomThoughtNow()
+        }
+
         // Check multi-display migration first (Stage 2C).
         if let targetDisplay = world.evaluateDisplayMigration(
             mode: displayMode,
@@ -623,17 +684,30 @@ final class DesktopCompanionService: ObservableObject {
 
         switch decision.intent {
         case .relocate:
-            let dest = pickNonPingPongDestination(on: activeDisplay, homeAnchor: homeInfo?.anchor)
-            moveCompanion(to: dest, action: .float, on: activeDisplay, priority: .autonomousExploration)
+            if isGuardianModeActive,
+               let guardian = pickGuardianDestination(displays: displays) {
+                moveCompanion(to: guardian.point, action: .float, on: guardian.display, priority: .autonomousExploration)
+            } else {
+                let dest = pickNonPingPongDestination(on: activeDisplay, homeAnchor: homeInfo?.anchor)
+                moveCompanion(to: dest, action: .float, on: activeDisplay, priority: .autonomousExploration)
+            }
 
         case .exploreEdge:
-            let bounds = activeDisplay.safeCenterBounds(characterSize: effectiveCharacterSize)
-            let edgeX = Bool.random(using: &rng) ? bounds.minX + 12 : bounds.maxX - 12
-            let edgeY = CGFloat.random(in: bounds.minY...bounds.maxY, using: &rng)
-            moveCompanion(to: CGPoint(x: edgeX, y: edgeY), action: .glide, on: activeDisplay, priority: .autonomousExploration)
+            if isGuardianModeActive,
+               let guardian = pickGuardianDestination(displays: displays) {
+                moveCompanion(to: guardian.point, action: .float, on: guardian.display, priority: .autonomousExploration)
+            } else {
+                let bounds = activeDisplay.safeCenterBounds(characterSize: effectiveCharacterSize)
+                let edgeX = Bool.random(using: &rng) ? bounds.minX + 12 : bounds.maxX - 12
+                let edgeY = CGFloat.random(in: bounds.minY...bounds.maxY, using: &rng)
+                moveCompanion(to: CGPoint(x: edgeX, y: edgeY), action: .glide, on: activeDisplay, priority: .autonomousExploration)
+            }
 
         case .floatToPointOfInterest:
-            if let win = world.eligibleWindows.first(where: { !world.hasRecentlyVisitedWindow($0.windowID, at: now) }),
+            if isGuardianModeActive,
+               let guardian = pickGuardianDestination(displays: displays) {
+                moveCompanion(to: guardian.point, action: .float, on: guardian.display, priority: .autonomousExploration)
+            } else if let win = world.eligibleWindows.first(where: { !world.hasRecentlyVisitedWindow($0.windowID, at: now) }),
                let landing = DesktopCompanionWorldModel.landingPoint(
                    on: win, in: displays, characterSize: effectiveCharacterSize,
                    randomRatio: Double.random(in: 0.36...0.82, using: &rng)) {
@@ -649,11 +723,16 @@ final class DesktopCompanionService: ObservableObject {
             }
 
         case .shortHop:
-            let current = panelHost?.currentVisibleCenter ?? machine.currentPosition ?? CGPoint(x: activeDisplay.visibleFrame.midX, y: activeDisplay.visibleFrame.midY)
-            let dx = CGFloat.random(in: -90...90, using: &rng)
-            let dy = CGFloat.random(in: -50...50, using: &rng)
-            let dest = activeDisplay.clampCenter(CGPoint(x: current.x + dx, y: current.y + dy), characterSize: effectiveCharacterSize)
-            moveCompanion(to: dest, action: .hop, on: activeDisplay, priority: .autonomousExploration)
+            if isGuardianModeActive,
+               let guardian = pickGuardianDestination(displays: displays) {
+                moveCompanion(to: guardian.point, action: .hop, on: guardian.display, priority: .autonomousExploration)
+            } else {
+                let current = panelHost?.currentVisibleCenter ?? machine.currentPosition ?? CGPoint(x: activeDisplay.visibleFrame.midX, y: activeDisplay.visibleFrame.midY)
+                let dx = CGFloat.random(in: -90...90, using: &rng)
+                let dy = CGFloat.random(in: -50...50, using: &rng)
+                let dest = activeDisplay.clampCenter(CGPoint(x: current.x + dx, y: current.y + dy), characterSize: effectiveCharacterSize)
+                moveCompanion(to: dest, action: .hop, on: activeDisplay, priority: .autonomousExploration)
+            }
 
         case .rollOrWobble:
             if look.shape == .ball || look.shape == .egg {
@@ -1106,6 +1185,7 @@ final class DesktopCompanionService: ObservableObject {
 
         case .returnImmediateToHome, .hideDesktopHost:
             panelHost?.hide()
+            thinkingCloudPanel?.hide(animated: false)
             stopPointerSampling()
             world.updateCompanionPosition(nil, displayID: nil)
         }
@@ -1133,6 +1213,14 @@ final class DesktopCompanionService: ObservableObject {
         host.onDragMoved = { [weak self] center in
             guard let self else { return }
             self.world.updateCompanionPosition(center, displayID: self.machine.activeDisplayID)
+            if let display = DesktopCompanionEnvironment.resolveDisplay(
+                preferredID: self.machine.activeDisplayID, in: self.world.displays) {
+                self.thinkingCloudPanel?.updateAnchor(
+                    companionCenter: center,
+                    characterSize: self.effectiveCharacterSize,
+                    displayBounds: display.visibleFrame
+                )
+            }
         }
         host.onDragEnded = { [weak self] finalCenter in
             guard let self else { return }
@@ -1151,13 +1239,312 @@ final class DesktopCompanionService: ObservableObject {
                 self.playCharacterIntent(.greet, expression: .happy)
             }
         }
+        host.onPositionChanged = { [weak self] center in
+            guard let self, let cloud = self.thinkingCloudPanel, cloud.isVisible else { return }
+            if let display = DesktopCompanionEnvironment.resolveDisplay(
+                preferredID: self.machine.activeDisplayID, in: self.world.displays) {
+                cloud.updateAnchor(
+                    companionCenter: center,
+                    characterSize: self.effectiveCharacterSize,
+                    displayBounds: display.visibleFrame
+                )
+            }
+        }
         panelHost = host
         return host
     }
 
     private func destroyPanelHost() {
+        thinkingCloudPanel?.hide(animated: false)
+        thinkingCloudPanel = nil
         panelHost?.destroy()
         panelHost = nil
+    }
+
+    func showRandomThoughtNow(item overrideItem: CompanionThoughtItem? = nil) {
+        syncWithPreferences()
+        guard isEnabled, activeSuspensionReasons.isEmpty else { return }
+        if state == .atHome {
+            exploreDesktop()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) { [weak self] in
+                guard let self, self.state.isOnDesktopOrInFlight else { return }
+                self.showRandomThoughtNow(item: overrideItem)
+            }
+            return
+        }
+        let pinnedThoughtIDs = Set(CompanionPinnedReminderStore.shared.pinnedReminders.map(\.thoughtID))
+        let resolvedItem: CompanionThoughtItem?
+        if let overrideItem {
+            resolvedItem = overrideItem
+        } else {
+            resolvedItem = CompanionThoughtStore.shared.randomThought(
+                for: characterID,
+                allowedCategories: thoughtPreferences.effectiveAllowedCategories,
+                excludingIDs: pinnedThoughtIDs,
+                lastShownID: thoughtScheduler.lastShownThoughtID
+            )
+        }
+        guard let item = resolvedItem else { return }
+        thoughtScheduler.lastShownThoughtID = item.id
+
+        let displays = world.displays.isEmpty ? currentDisplays() : world.displays
+        guard let activeDisplay = DesktopCompanionEnvironment.resolveDisplay(
+            preferredID: machine.activeDisplayID, in: displays),
+              let center = panelHost?.currentVisibleCenter ?? machine.currentPosition else { return }
+        let cloud = thinkingCloudPanel ?? {
+            let panel = DesktopCompanionThinkingCloudPanel()
+            thinkingCloudPanel = panel
+            return panel
+        }()
+        cloud.show(
+            item: item,
+            companionCenter: center,
+            characterSize: effectiveCharacterSize,
+            displayBounds: activeDisplay.visibleFrame,
+            reduceMotion: reduceMotionEnabled,
+            onToggleReminder: { toggled in
+                CompanionThoughtStore.shared.toggleReminderCompletion(id: toggled.id)
+                self.syncPinnedReminderPanels()
+            },
+            onPinToggle: { [weak self] pinnedItem, frame in
+                guard let self else { return }
+                cloud.hide(animated: !self.reduceMotionEnabled)
+                self.pinReminder(
+                    pinnedItem,
+                    initialCenter: CGPoint(x: frame.midX, y: frame.midY),
+                    displayID: activeDisplay.id
+                )
+            }
+        )
+    }
+
+    // MARK: - Pinned Reminders & Guardian Mode
+
+    var isGuardianModeActive: Bool {
+        isEnabled
+            && thoughtsEnabled
+            && pinnedRemindersEnabled
+            && reminderGuardianEnabled
+            && activeSuspensionReasons.isEmpty
+            && !activeGuardianAnchors().isEmpty
+    }
+
+    func activeGuardianAnchors(displays overrideDisplays: [DesktopCompanionDisplay]? = nil) -> [CompanionEnvironmentAnchor] {
+        let displays = overrideDisplays ?? (world.displays.isEmpty ? currentDisplays() : world.displays)
+        guard !displays.isEmpty else { return [] }
+        let eligible = CompanionPinnedReminderStore.shared.eligiblePinnedReminders(for: characterID)
+        return eligible.compactMap { entry in
+            guard let resolved = CompanionGuardianCoordinator.resolvedPinnedScreenFrame(
+                for: entry.pin,
+                displays: displays
+            ) else { return nil }
+            return CompanionEnvironmentAnchor(
+                id: entry.pin.id.uuidString,
+                kind: .pinnedReminderCloud,
+                displayID: resolved.display.id,
+                frame: resolved.frame
+            )
+        }
+    }
+
+    func pinReminder(_ item: CompanionThoughtItem,
+                     initialCenter: CGPoint? = nil,
+                     displayID: CGDirectDisplayID? = nil) {
+        guard item.kind == .reminder, !item.isCompleted, pinnedRemindersEnabled else { return }
+        let displays = world.displays.isEmpty ? currentDisplays() : world.displays
+        guard let targetDisplay = DesktopCompanionEnvironment.resolveDisplay(
+            preferredID: displayID ?? machine.activeDisplayID,
+            in: displays
+        ) ?? displays.first else { return }
+
+        let fallbackCenter = CGPoint(
+            x: targetDisplay.visibleFrame.maxX - 160,
+            y: targetDisplay.visibleFrame.maxY - 120
+        )
+        let norm = CompanionGuardianCoordinator.normalizedPosition(
+            for: initialCenter ?? fallbackCenter,
+            in: targetDisplay
+        )
+        guard let pin = CompanionPinnedReminderStore.shared.pin(
+            item: item,
+            displayIdentifier: CompanionGuardianCoordinator.displayIdentifier(for: targetDisplay),
+            normalizedPosition: norm
+        ) else { return }
+
+        syncPinnedReminderPanels()
+        if reminderGuardianEnabled && isEnabled && activeSuspensionReasons.isEmpty {
+            navigateToPinnedReminder(pinID: pin.id, displays: displays)
+        }
+    }
+
+    func unpinReminder(pinID: UUID) {
+        CompanionPinnedReminderStore.shared.unpin(pinID: pinID)
+        syncPinnedReminderPanels()
+    }
+
+    func unpinAllReminders() {
+        CompanionPinnedReminderStore.shared.unpinAll()
+        syncPinnedReminderPanels()
+    }
+
+    func locatePinnedReminder(pinID: UUID) {
+        let displays = world.displays.isEmpty ? currentDisplays() : world.displays
+        syncPinnedReminderPanels()
+        navigateToPinnedReminder(pinID: pinID, displays: displays)
+    }
+
+    func syncPinnedReminderPanels() {
+        CompanionPinnedReminderStore.shared.reconcileWithThoughtStore(.shared)
+
+        guard isEnabled, thoughtsEnabled, pinnedRemindersEnabled, activeSuspensionReasons.isEmpty else {
+            hideAllPinnedReminderPanels()
+            return
+        }
+
+        let displays = world.displays.isEmpty ? currentDisplays() : world.displays
+        let eligible = CompanionPinnedReminderStore.shared.eligiblePinnedReminders(for: characterID)
+        let eligibleIDs = Set(eligible.map { $0.pin.id })
+
+        for (existingID, panel) in pinnedCloudPanels where !eligibleIDs.contains(existingID) {
+            panel.hide(animated: !reduceMotionEnabled)
+            pinnedCloudPanels.removeValue(forKey: existingID)
+        }
+
+        for (pin, item) in eligible {
+            guard let resolved = CompanionGuardianCoordinator.resolvedPinnedScreenFrame(
+                for: pin,
+                displays: displays
+            ) else { continue }
+            let panel = pinnedCloudPanels[pin.id] ?? {
+                let p = DesktopCompanionThinkingCloudPanel()
+                pinnedCloudPanels[pin.id] = p
+                return p
+            }()
+            panel.showPinned(
+                pinID: pin.id,
+                item: item,
+                center: resolved.center,
+                displayBounds: resolved.display.visibleFrame,
+                reduceMotion: reduceMotionEnabled,
+                onToggleReminder: { [weak self] toggled in
+                    CompanionThoughtStore.shared.toggleReminderCompletion(id: toggled.id)
+                    self?.handlePinnedReminderCompleted()
+                },
+                onUnpin: { [weak self] _ in
+                    self?.unpinReminder(pinID: pin.id)
+                },
+                onDismiss: { [weak self] _ in
+                    self?.unpinReminder(pinID: pin.id)
+                },
+                onMoved: { _ in },
+                onEnded: { [weak self] finalCenter in
+                    guard let self else { return }
+                    let latestDisplays = self.currentDisplays()
+                    let dropDisplay = latestDisplays.first(where: { $0.visibleFrame.contains(finalCenter) })
+                        ?? resolved.display
+                    let normalized = CompanionGuardianCoordinator.normalizedPosition(
+                        for: finalCenter,
+                        in: dropDisplay
+                    )
+                    CompanionPinnedReminderStore.shared.updatePosition(
+                        pinID: pin.id,
+                        displayIdentifier: CompanionGuardianCoordinator.displayIdentifier(for: dropDisplay),
+                        normalizedPosition: normalized
+                    )
+                    self.scheduleGuardianFollowAfterDrag(pinID: pin.id)
+                }
+            )
+        }
+    }
+
+    private func hideAllPinnedReminderPanels() {
+        for (_, panel) in pinnedCloudPanels {
+            panel.hide(animated: false)
+        }
+        pinnedCloudPanels.removeAll()
+    }
+
+    private func handlePinnedReminderCompleted() {
+        syncPinnedReminderPanels()
+        // Play a brief character-specific positive reaction when a pinned reminder is completed.
+        panelHost?.playIntent(.celebrate)
+        panelHost?.playEffect(.stars, palette: look.palette, reduceMotion: reduceMotionEnabled)
+
+        if isGuardianModeActive {
+            let displays = world.displays.isEmpty ? currentDisplays() : world.displays
+            if let next = pickGuardianDestination(displays: displays) {
+                moveCompanion(to: next.point, action: .float, on: next.display, priority: .autonomousExploration)
+            }
+        }
+    }
+
+    private func scheduleGuardianFollowAfterDrag(pinID: UUID) {
+        guardianDragDebounceWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.isGuardianModeActive else { return }
+            let displays = self.currentDisplays()
+            self.navigateToPinnedReminder(pinID: pinID, displays: displays)
+        }
+        guardianDragDebounceWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.40, execute: work)
+    }
+
+    private func navigateToPinnedReminder(pinID: UUID, displays: [DesktopCompanionDisplay]) {
+        guard isEnabled, activeSuspensionReasons.isEmpty else { return }
+        let anchors = activeGuardianAnchors(displays: displays)
+        let targetID = pinID.uuidString
+        guard let anchor = anchors.first(where: { $0.id == targetID }),
+              let display = displays.first(where: { $0.id == anchor.displayID }) ?? displays.first else {
+            return
+        }
+        let spots = CompanionGuardianCoordinator.surroundingRestingPoints(
+            around: anchor.frame,
+            characterSize: effectiveCharacterSize,
+            displayBounds: display.visibleFrame
+        )
+        let dest = spots.first?.point ?? display.clampCenter(
+            CGPoint(x: anchor.frame.midX, y: anchor.frame.minY - max(24, effectiveCharacterSize)),
+            characterSize: effectiveCharacterSize
+        )
+        guardianActiveAnchorID = anchor.id
+        if !guardianVisitedAnchorIDs.contains(anchor.id) {
+            guardianVisitedAnchorIDs.append(anchor.id)
+        }
+
+        if state == .atHome {
+            exploreDesktop()
+            return
+        }
+        if activePack.supportsMultiModePresentation && presentationController.state != .body {
+            requestPresentationMode(.body, pendingIntent: .explore, explicit: false) { [weak self] _ in
+                self?.moveCompanion(to: dest, action: .float, on: display, priority: .autonomousExploration)
+            }
+            return
+        }
+        moveCompanion(to: dest, action: .float, on: display, priority: .autonomousExploration)
+    }
+
+    private func pickGuardianDestination(displays: [DesktopCompanionDisplay]) -> (point: CGPoint, display: DesktopCompanionDisplay)? {
+        let anchors = activeGuardianAnchors(displays: displays)
+        guard let picked = CompanionGuardianCoordinator.pickNextDestination(
+            anchors: anchors,
+            currentAnchorID: guardianActiveAnchorID,
+            visitedAnchorIDs: guardianVisitedAnchorIDs,
+            characterSize: effectiveCharacterSize,
+            displays: displays,
+            allowMultiDisplay: displayMode == .exploreAll || displayMode == .followActive,
+            currentDisplayID: machine.activeDisplayID
+        ) else {
+            return nil
+        }
+        guardianActiveAnchorID = picked.anchor.id
+        if !guardianVisitedAnchorIDs.contains(picked.anchor.id) {
+            guardianVisitedAnchorIDs.append(picked.anchor.id)
+            if guardianVisitedAnchorIDs.count > anchors.count {
+                guardianVisitedAnchorIDs.removeFirst()
+            }
+        }
+        return (picked.point, picked.display)
     }
 
     private func updatePanelAppearanceIfVisible() {
@@ -1265,24 +1652,28 @@ final class DesktopCompanionService: ObservableObject {
         }
         add(ws, NSWorkspace.didWakeNotification) { [weak self] in
             self?.setSuspended(false, reason: .systemSleeping)
+            AudioWearableService.shared.reconcileAfterWakeOrUnlock()
         }
         add(ws, NSWorkspace.screensDidSleepNotification) { [weak self] in
             self?.setSuspended(true, reason: .displaysSleeping)
         }
         add(ws, NSWorkspace.screensDidWakeNotification) { [weak self] in
             self?.setSuspended(false, reason: .displaysSleeping)
+            AudioWearableService.shared.reconcileAfterWakeOrUnlock()
         }
         add(ws, NSWorkspace.sessionDidResignActiveNotification) { [weak self] in
             self?.setSuspended(true, reason: .sessionInactive)
         }
         add(ws, NSWorkspace.sessionDidBecomeActiveNotification) { [weak self] in
             self?.setSuspended(false, reason: .sessionInactive)
+            AudioWearableService.shared.reconcileAfterWakeOrUnlock()
         }
         add(dist, Notification.Name("com.apple.screenIsLocked")) { [weak self] in
             self?.setSuspended(true, reason: .screenLocked)
         }
         add(dist, Notification.Name("com.apple.screenIsUnlocked")) { [weak self] in
             self?.setSuspended(false, reason: .screenLocked)
+            AudioWearableService.shared.reconcileAfterWakeOrUnlock()
         }
     }
 

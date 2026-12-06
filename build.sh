@@ -314,9 +314,15 @@ if (( TEST )); then
         Sources/Vorssaint/Services/Notch/DesktopCompanionEffects.swift
         Sources/Vorssaint/Services/Notch/DesktopCompanionActionPlanner.swift
         Sources/Vorssaint/Services/Companion/CompanionTypes.swift
+        Sources/Vorssaint/Services/Companion/AudioWearableTypes.swift
+        Sources/Vorssaint/Services/Companion/AudioWearableAssetCatalog.swift
+        Sources/Vorssaint/Services/Companion/AudioRouteObserver.swift
+        Sources/Vorssaint/Services/Companion/AudioWearableController.swift
         Sources/Vorssaint/Services/Companion/CharacterPack.swift
         Sources/Vorssaint/Services/Companion/CompanionPoseMixer.swift
         Sources/Vorssaint/Services/Companion/CompanionPresentationController.swift
+        Sources/Vorssaint/Services/Companion/CompanionThoughts.swift
+        Sources/Vorssaint/Services/Companion/CompanionReminderGuardian.swift
         Sources/Vorssaint/Services/Companion/CompanionBehaviorEngine.swift
         Sources/Vorssaint/Services/CommandBar/CommandBarDropletMotion.swift
         Sources/Vorssaint/Services/Notch/NotchFileToolsSupport.swift
@@ -837,6 +843,10 @@ fi
 if [[ -d Resources/CharacterPacks ]]; then
     mkdir -p "$STAGE/Contents/Resources/CharacterPacks"
     cp -R Resources/CharacterPacks/* "$STAGE/Contents/Resources/CharacterPacks/"
+fi
+if [[ -d Resources/AudioWearables ]]; then
+    mkdir -p "$STAGE/Contents/Resources/AudioWearables"
+    cp -R Resources/AudioWearables/* "$STAGE/Contents/Resources/AudioWearables/"
 fi
 xattr -c -r "$STAGE" 2>/dev/null || true
 

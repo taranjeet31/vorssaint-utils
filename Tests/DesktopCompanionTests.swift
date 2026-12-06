@@ -25,6 +25,7 @@ enum DesktopCompanionTests {
         baymaxAndBatmanPacksAndValidation(suite)
         presentationControllerAndReversal(suite)
         compactDesktopAndSingleModeCompatibility(suite)
+        companionThoughtStoreAndReminders(suite)
     }
 
     private static func preferencesAndLocalization(_ suite: TestSuite) {
@@ -973,5 +974,46 @@ enum DesktopCompanionTests {
         let claudeOut = claudeCtrl.requestMode(.face, at: 5.0, reducedMotion: false, pendingIntent: .idle, explicit: true)
         suite.expect(claudeOut.completed && claudeCtrl.state == .body,
                      "single-mode character ignores face-to-body transitions cleanly")
+    }
+
+    private static func companionThoughtStoreAndReminders(_ suite: TestSuite) {
+        let suiteName = "com.vorssaint.tests.thoughts.\(UUID().uuidString)"
+        let testDefaults = UserDefaults(suiteName: suiteName)!
+        defer { testDefaults.removePersistentDomain(forName: suiteName) }
+
+        let store = CompanionThoughtStore(defaults: testDefaults)
+        let baymaxItems = store.items(for: "baymax")
+        let batmanItems = store.items(for: "batman")
+        suite.expect(baymaxItems.contains(where: { $0.characterID == "baymax" }),
+                     "Baymax has companion-specific default thoughts")
+        suite.expect(batmanItems.contains(where: { $0.characterID == "batman" }),
+                     "Batman has companion-specific default thoughts")
+        suite.expect(!baymaxItems.contains(where: { $0.characterID == "batman" }),
+                     "Baymax pool excludes Batman-only thoughts")
+
+        suite.expect(!CompanionThoughtKind.reminder.autoDismisses, "reminders do not auto-dismiss")
+        suite.expect(CompanionThoughtKind.quote.autoDismisses
+                     && CompanionThoughtKind.motivation.autoDismisses
+                     && CompanionThoughtKind.cheeringUp.autoDismisses,
+                     "quotes, motivations, and cheering-up auto-dismiss")
+
+        let added = store.addCustomItem(kind: .reminder, text: "Test custom reminder", characterID: "baymax")
+        suite.expect(added != nil && added?.isCustom == true && added?.isCompleted == false,
+                     "adds custom reminder")
+
+        if let id = added?.id {
+            store.toggleReminderCompletion(id: id)
+            suite.expect(store.customItems.first(where: { $0.id == id })?.isCompleted == true,
+                         "checkbox toggle marks reminder completed")
+            suite.expect(!store.activeThoughts(for: "baymax").contains(where: { $0.id == id }),
+                         "completed reminder excluded from active random thought pool")
+
+            let reloaded = CompanionThoughtStore(defaults: testDefaults)
+            suite.expect(reloaded.customItems.first(where: { $0.id == id })?.isCompleted == true,
+                         "custom reminder and completion state persist across reload")
+
+            reloaded.deleteCustomItem(id: id)
+            suite.expect(reloaded.customItems.isEmpty, "deletes custom item")
+        }
     }
 }

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vorssaint
 
 import AppKit
+import Combine
 import QuartzCore
 import SwiftUI
 
@@ -21,6 +22,17 @@ final class CompanionCharacterHostView: NSView {
     private var mixer: CompanionPoseMixer
     private var displayLink: CADisplayLink?
     private var lastFrameAt: TimeInterval = CACurrentMediaTime()
+    private var wearableCancellable: AnyCancellable?
+
+    /// Optional explicit wearable state (e.g. for simulated Settings preview).
+    /// When nil, the host view mirrors `AudioWearableService.shared.renderState`.
+    var wearableStateOverride: AudioWearableRenderState? = nil {
+        didSet {
+            if wearableStateOverride != oldValue {
+                applyCurrentWearableState()
+            }
+        }
+    }
 
     /// Optional vector look override when rendering the built-in Vorssaint vector mascot.
     var vectorLook: NotchMascotLook = .standard {
@@ -51,6 +63,7 @@ final class CompanionCharacterHostView: NSView {
         wantsLayer = true
         layer?.masksToBounds = false
         rebuildRenderer(for: pack)
+        subscribeToWearableService()
     }
 
     required init?(coder: NSCoder) {
@@ -60,6 +73,22 @@ final class CompanionCharacterHostView: NSView {
         super.init(coder: coder)
         wantsLayer = true
         rebuildRenderer(for: fallback)
+        subscribeToWearableService()
+    }
+
+    private func subscribeToWearableService() {
+        wearableCancellable = AudioWearableService.shared.$renderState
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.wearableStateOverride == nil else { return }
+                self.applyCurrentWearableState()
+            }
+    }
+
+    private func applyCurrentWearableState() {
+        let state = wearableStateOverride ?? AudioWearableService.shared.renderState
+        renderer?.setWearableState(state)
+        renderFrame(at: CACurrentMediaTime())
     }
 
     deinit {
@@ -168,6 +197,7 @@ final class CompanionCharacterHostView: NSView {
         layer?.addSublayer(nextRenderer.rootLayer)
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         nextRenderer.configure(pack: pack, size: currentSize, backingScale: scale, paletteID: currentPaletteID)
+        nextRenderer.setWearableState(wearableStateOverride ?? AudioWearableService.shared.renderState)
         layoutRendererLayer()
     }
 
@@ -218,12 +248,14 @@ struct CompanionCharacterRepresentable: NSViewRepresentable {
     var reduceMotion: Bool = false
     var vectorLook: NotchMascotLook = .standard
     var vectorMood: NotchMascotMood = .idle
+    var wearableStateOverride: AudioWearableRenderState? = nil
     var animateLoop: Bool = true
 
     func makeNSView(context: Context) -> CompanionCharacterHostView {
         let view = CompanionCharacterHostView(pack: pack, frame: CGRect(x: 0, y: 0, width: size * 1.6, height: size * 1.6))
         view.vectorLook = vectorLook
         view.vectorMood = vectorMood
+        view.wearableStateOverride = wearableStateOverride
         view.configure(pack: pack, size: size, backingScale: 2, paletteID: paletteID, facing: facing, reduceMotion: reduceMotion)
         view.setPresentationState(presentationState, clipID: overrideFrameIndex != nil ? clipID : nil, frameIndex: overrideFrameIndex)
         if animateLoop { view.startLoop() }
@@ -234,6 +266,7 @@ struct CompanionCharacterRepresentable: NSViewRepresentable {
         let scale = nsView.window?.backingScaleFactor ?? 2
         nsView.vectorLook = vectorLook
         nsView.vectorMood = vectorMood
+        nsView.wearableStateOverride = wearableStateOverride
         nsView.configure(pack: pack, size: size, backingScale: scale, paletteID: paletteID, facing: facing, reduceMotion: reduceMotion)
         if context.coordinator.lastClipID != clipID {
             context.coordinator.lastClipID = clipID

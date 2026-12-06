@@ -13,6 +13,9 @@ struct NotchMascotSettings: View {
     /// Redraws when the island or the Command Bar is installed or removed.
     @ObservedObject private var features = FeatureRuntime.shared
     @ObservedObject private var desktopCompanion = DesktopCompanionService.shared
+    @ObservedObject private var thoughtStore = CompanionThoughtStore.shared
+    @ObservedObject private var pinnedStore = CompanionPinnedReminderStore.shared
+    @ObservedObject private var audioWearables = AudioWearableService.shared
     @AppStorage(DefaultsKey.notchEnabled) private var islandEnabled = false
     @AppStorage(DefaultsKey.notchSilhouette) private var silhouette = NotchSilhouette.capsule.rawValue
     @AppStorage(DefaultsKey.notchMascotEnabled) private var enabled = false
@@ -47,6 +50,16 @@ struct NotchMascotSettings: View {
     @AppStorage(DefaultsKey.notchMascotDesktopReduceWhileWorking) private var desktopReduceWhileWorking = false
     @AppStorage(DefaultsKey.notchMascotDesktopKeepAtHome) private var desktopKeepAtHome = false
     @AppStorage(DefaultsKey.notchMascotDesktopCompactEnabled) private var desktopCompactEnabled = false
+    @AppStorage(DefaultsKey.notchMascotDesktopThoughtsEnabled) private var desktopThoughtsEnabled = true
+    @AppStorage(DefaultsKey.notchMascotThoughtIntervalPreset) private var thoughtIntervalPresetRaw = CompanionThoughtIntervalPreset.normal.rawValue
+    @AppStorage(DefaultsKey.notchMascotThoughtCustomIntervalSeconds) private var thoughtCustomSeconds: Double = 900
+    @AppStorage(DefaultsKey.notchMascotThoughtScheduleMode) private var thoughtScheduleModeRaw = CompanionThoughtScheduleMode.natural.rawValue
+    @AppStorage(DefaultsKey.notchMascotThoughtRemindersOnly) private var thoughtRemindersOnly = false
+    @AppStorage(DefaultsKey.notchMascotPinnedRemindersEnabled) private var pinnedRemindersEnabled = true
+    @AppStorage(DefaultsKey.notchMascotReminderGuardianEnabled) private var reminderGuardianEnabled = true
+    @AppStorage(DefaultsKey.notchMascotPauseThoughtsInGuardianMode) private var pauseThoughtsInGuardianMode = true
+    @State private var homeRestingScale: Double = NotchMascotSupport.homeRestingScale()
+    @State private var allowedThoughtCategories: Set<CompanionThoughtKind> = CompanionThoughtPreferences.load().allowedCategories
     @AppStorage(DefaultsKey.notchMascotDesktopReactToSystem) private var desktopReactToSystem = true
     @AppStorage(DefaultsKey.notchMascotDesktopIndependentActivities) private var desktopIndependentActivities = true
     @AppStorage(DefaultsKey.notchMascotDesktopCursorInteractions) private var desktopCursorInteractions = true
@@ -62,6 +75,15 @@ struct NotchMascotSettings: View {
     @State private var previewSize: CGFloat = 64
     @State private var previewController: CompanionPresentationController?
     @State private var previewTimer: Timer?
+    @State private var previewWearableMode: PreviewWearableMode = .headphones
+    @State private var previewWearablePhase: AudioWearablePhase = .wearing
+    @State private var previewWearableFrame: Int = 4
+    @State private var previewWearableTimer: Timer?
+    @State private var previewCustomHexDraft: String = ""
+    @State private var newThoughtText = ""
+    @State private var newThoughtKind = CompanionThoughtKind.reminder
+    @State private var newThoughtCharacterScope = "all"
+    @State private var thoughtFilterKind: CompanionThoughtKind? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var text: NotchMascotStrings { FeatureStrings.notchMascot(l10n.language) }
@@ -96,9 +118,11 @@ struct NotchMascotSettings: View {
                                      visits: visits, reactions: reactions, hides: hidesWhenIdle, text: text,
                                      language: l10n.language)
                 appearance
+                audioAccessoriesCard
                 companionInteractivePreviewCard
                 behavior
                 desktopCompanionCard
+                thoughtsAndRemindersCard
                 commandBarCard
             }
             .padding(embedded ? [.bottom] : .all, 22)
@@ -167,13 +191,71 @@ struct NotchMascotSettings: View {
                 }
                 .labelsHidden()
                 .frame(width: 170)
-                .onChange(of: characterID) { _, _ in
+                .onChange(of: characterID) { _, newID in
                     previewClipID = "idle"
                     previewExpression = .neutral
+                    homeRestingScale = NotchMascotSupport.homeRestingScale(for: newID)
                     DesktopCompanionService.shared.syncWithPreferences()
                     NotchService.shared.syncWithPreferences()
                 }
             }
+            SettingsRow(symbol: "arrow.up.left.and.arrow.down.right",
+                        title: "Dynamic Island resting size",
+                        caption: "Adjust the size of your companion while it rests inside the Dynamic Island.") {
+                HStack(spacing: 8) {
+                    Slider(value: Binding(
+                        get: { homeRestingScale },
+                        set: { newVal in
+                            let clamped = NotchMascotSupport.sanitizedHomeRestingScale(newVal)
+                            homeRestingScale = clamped
+                            NotchMascotSupport.setHomeRestingScale(clamped, for: characterID)
+                            NotchService.shared.syncWithPreferences()
+                        }
+                    ), in: NotchMascotSupport.minHomeRestingScale...NotchMascotSupport.maxHomeRestingScale, step: 0.05)
+                    .frame(width: 110)
+
+                    Text("\(Int((homeRestingScale * 100).rounded()))%")
+                        .font(.system(.callout, design: .monospaced))
+                        .frame(width: 44, alignment: .trailing)
+
+                    if abs(homeRestingScale - NotchMascotSupport.defaultHomeRestingScale) > 0.01 {
+                        Button("Reset") {
+                            homeRestingScale = NotchMascotSupport.defaultHomeRestingScale
+                            NotchMascotSupport.resetHomeRestingScale(for: characterID)
+                            NotchService.shared.syncWithPreferences()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
+            }
+            HStack(spacing: 10) {
+                let islandSide = NotchMascotSupport.size(stripHeight: 34, floats: true, restingScale: homeRestingScale)
+                ZStack {
+                    Capsule()
+                        .fill(Color.black)
+                        .frame(width: 120, height: 32)
+                    CompanionCharacterRepresentable(
+                        pack: selectedPack,
+                        size: selectedPack.usesBuiltInVectorRig == true ? islandSide : (selectedPack.isFrameBased ? islandSide * 1.35 : islandSide * 1.15),
+                        paletteID: characterPaletteID,
+                        clipID: "idle",
+                        presentationState: .face,
+                        expression: .neutral,
+                        facing: .right,
+                        reduceMotion: reduceMotion,
+                        vectorLook: look,
+                        vectorMood: .idle,
+                        wearableStateOverride: effectivePreviewWearableState,
+                        animateLoop: false
+                    )
+                    .frame(width: islandSide * 1.4, height: islandSide * 1.4)
+                }
+                Text("Live Dynamic Island resting preview (\(Int(islandSide)) pt)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.leading, settingsRowTextInset)
             if let palettes = selectedPack.palettes, !palettes.isEmpty {
                 SettingsRow(symbol: "swatchpalette", title: "Palette") {
                     Picker("Palette", selection: $characterPaletteID) {
@@ -245,6 +327,7 @@ struct NotchMascotSettings: View {
                         reduceMotion: reduceMotion,
                         vectorLook: look,
                         vectorMood: .idle,
+                        wearableStateOverride: effectivePreviewWearableState,
                         animateLoop: true
                     )
                     .frame(width: 110, height: 96)
@@ -345,6 +428,48 @@ struct NotchMascotSettings: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
+                HStack(spacing: 8) {
+                    Picker("Wearable Preview", selection: $previewWearableMode) {
+                        ForEach(PreviewWearableMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 280)
+                    .onChange(of: previewWearableMode) { _, mode in
+                        previewWearableTimer?.invalidate()
+                        previewWearableTimer = nil
+                        switch mode {
+                        case .live:
+                            break
+                        case .none:
+                            previewWearablePhase = .none
+                            previewWearableFrame = 0
+                        case .headphones, .wiredEarphones:
+                            previewWearablePhase = .wearing
+                            previewWearableFrame = 4
+                        }
+                    }
+                    Button("Equip") {
+                        let target: AudioWearableKind = previewWearableMode == .wiredEarphones ? .wiredEarphones : .headphones
+                        if previewWearableMode == .none || previewWearableMode == .live {
+                            previewWearableMode = .headphones
+                        }
+                        runPreviewWearableTransition(connect: true, kind: target)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button("Remove") {
+                        let target: AudioWearableKind = previewWearableMode == .wiredEarphones ? .wiredEarphones : .headphones
+                        if previewWearableMode == .none || previewWearableMode == .live {
+                            previewWearableMode = .headphones
+                        }
+                        runPreviewWearableTransition(connect: false, kind: target)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
                 if !previewStatusNote.isEmpty {
                     Text(previewStatusNote)
                         .font(.caption)
@@ -352,6 +477,267 @@ struct NotchMascotSettings: View {
                 }
             }
         }
+    }
+
+    private enum PreviewWearableMode: String, CaseIterable, Identifiable {
+        case live
+        case none
+        case headphones
+        case wiredEarphones
+
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .live: return "Live"
+            case .none: return "None"
+            case .headphones: return "Headphones"
+            case .wiredEarphones: return "Earphones"
+            }
+        }
+    }
+
+    private var activeCharacterStyle: AudioAccessoryStyle {
+        audioWearables.preferences.style(for: characterID)
+    }
+
+    private var activeCharacterPalette: AudioAccessoryPalette {
+        AudioAccessoryPaletteResolver.resolvePalette(for: characterID, style: activeCharacterStyle)
+    }
+
+    private var effectivePreviewWearableState: AudioWearableRenderState? {
+        guard previewWearableMode != .live else { return nil }
+        let kind: AudioWearableKind
+        switch previewWearableMode {
+        case .live, .none: kind = .none
+        case .headphones: kind = .headphones
+        case .wiredEarphones: kind = .wiredEarphones
+        }
+        return AudioWearableRenderState(
+            kind: kind,
+            phase: kind == .none ? .none : previewWearablePhase,
+            frameIndex: previewWearableFrame,
+            palette: activeCharacterPalette,
+            isVisuallySuppressed: false
+        )
+    }
+
+    private func runPreviewWearableTransition(connect: Bool, kind: AudioWearableKind) {
+        previewWearableTimer?.invalidate()
+        previewWearableTimer = nil
+        if reduceMotion {
+            previewWearableMode = connect ? (kind == .wiredEarphones ? .wiredEarphones : .headphones) : .none
+            previewWearablePhase = connect ? .wearing : .none
+            previewWearableFrame = connect ? 4 : 0
+            previewStatusNote = connect ? "Simulated \(kind.rawValue) equipped (Reduced Motion)" : "Simulated wearable removed"
+            return
+        }
+
+        let catalog = AudioWearableAssetCatalog.shared
+        let durations = connect ? catalog.connectFrameDurationsSeconds : catalog.disconnectFrameDurationsSeconds
+        var step = 0
+        previewWearablePhase = connect ? .connecting : .disconnecting
+        previewWearableFrame = 0
+        previewStatusNote = connect ? "Simulating \(kind.rawValue) equip…" : "Simulating \(kind.rawValue) removal…"
+
+        func scheduleStep() {
+            guard step < durations.count else {
+                previewWearableTimer = nil
+                if connect {
+                    previewWearablePhase = .wearing
+                    previewWearableFrame = max(0, durations.count - 1)
+                    previewStatusNote = "Simulated \(kind.rawValue) equipped"
+                } else {
+                    previewWearableMode = .none
+                    previewWearablePhase = .none
+                    previewWearableFrame = 0
+                    previewStatusNote = "Simulated wearable removed"
+                }
+                return
+            }
+            previewWearableFrame = step
+            let delay = durations[step]
+            step += 1
+            previewWearableTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
+                scheduleStep()
+            }
+        }
+        scheduleStep()
+    }
+
+    private var audioAccessoriesCard: some View {
+        let prefs = audioWearables.preferences
+        let style = activeCharacterStyle
+        let palette = activeCharacterPalette
+        let defaultHex = AudioAccessoryPaletteResolver.defaultPrimaryHex(for: characterID)
+
+        return SettingsCard(title: "Audio accessories") {
+            SettingsRow(symbol: "headphones", title: "Mirror audio accessories",
+                        caption: "Automatically show headphones or earphones when an audio wearable is active.") {
+                Toggle("Mirror audio accessories", isOn: Binding(
+                    get: { prefs.enabled },
+                    set: { enabled in
+                        var next = prefs
+                        next.enabled = enabled
+                        audioWearables.updatePreferences(next)
+                    }
+                ))
+                .labelsHidden()
+                .toggleStyle(.switch)
+            }
+
+            if prefs.enabled {
+                SettingsRow(symbol: "sparkles", title: "Appearance") {
+                    Picker("Appearance", selection: Binding(
+                        get: { prefs.appearance },
+                        set: { appearance in
+                            var next = prefs
+                            next.appearance = appearance
+                            audioWearables.updatePreferences(next)
+                        }
+                    )) {
+                        Text("Automatic").tag(AudioAccessoryAppearance.automatic)
+                        Text("Headphones").tag(AudioAccessoryAppearance.headphones)
+                        Text("Wired earphones").tag(AudioAccessoryAppearance.wiredEarphones)
+                        Text("Randomized").tag(AudioAccessoryAppearance.randomized)
+                    }
+                    .labelsHidden()
+                    .frame(width: 170)
+                }
+
+                if prefs.appearance == .randomized {
+                    SettingsRow(symbol: "shuffle", title: "Accessory switching frequency",
+                                caption: "Visual variety only — never changes your macOS audio output.") {
+                        Picker("Accessory switching frequency", selection: Binding(
+                            get: { prefs.switchFrequency },
+                            set: { freq in
+                                var next = prefs
+                                next.switchFrequency = freq
+                                audioWearables.updatePreferences(next)
+                            }
+                        )) {
+                            Text("Rare (6–12m)").tag(AudioAccessorySwitchFrequency.rare)
+                            Text("Normal (3–8m)").tag(AudioAccessorySwitchFrequency.normal)
+                            Text("Frequent (1.5–4m)").tag(AudioAccessorySwitchFrequency.frequent)
+                            Text("Custom").tag(AudioAccessorySwitchFrequency.custom)
+                        }
+                        .labelsHidden()
+                        .frame(width: 170)
+                    }
+                }
+
+                SettingsRow(symbol: "dot.radiowaves.left.and.right", title: "Mirror from",
+                            caption: "Active output mirrors the selected Mac output. Connected device falls back to a paired Bluetooth headset.") {
+                    Picker("Mirror from", selection: Binding(
+                        get: { prefs.source },
+                        set: { source in
+                            var next = prefs
+                            next.source = source
+                            audioWearables.updatePreferences(next)
+                        }
+                    )) {
+                        Text("Active audio output").tag(AudioAccessorySource.activeOutput)
+                        Text("Connected device").tag(AudioAccessorySource.connectedDevice)
+                    }
+                    .labelsHidden()
+                    .frame(width: 170)
+                }
+
+                SettingsRow(symbol: "paintpalette", title: "Accessory color",
+                            caption: "Applies to both headphones and earphones for \(selectedPack.name).") {
+                    Picker("Accessory color", selection: Binding(
+                        get: { style.colorMode },
+                        set: { mode in
+                            var nextStyle = style
+                            nextStyle.colorMode = mode
+                            if mode == .custom && nextStyle.customColorHex == nil {
+                                nextStyle.customColorHex = defaultHex
+                            }
+                            previewCustomHexDraft = nextStyle.customColorHex ?? defaultHex
+                            audioWearables.setStyle(nextStyle, for: characterID)
+                        }
+                    )) {
+                        Text("Character default").tag(AudioAccessoryColorMode.characterDefault)
+                        Text("Custom").tag(AudioAccessoryColorMode.custom)
+                    }
+                    .labelsHidden()
+                    .frame(width: 170)
+                }
+
+                if style.colorMode == .custom {
+                    HStack(spacing: 12) {
+                        ColorPicker("Custom color", selection: Binding(
+                            get: { Self.swiftUIColor(fromHex: palette.primaryHex) },
+                            set: { newColor in
+                                if let hex = Self.hexString(from: newColor) {
+                                    previewCustomHexDraft = hex
+                                    audioWearables.setStyle(
+                                        AudioAccessoryStyle(colorMode: .custom, customColorHex: hex),
+                                        for: characterID
+                                    )
+                                }
+                            }
+                        ), supportsOpacity: false)
+                        .labelsHidden()
+
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Self.swiftUIColor(fromHex: palette.primaryHex))
+                            .frame(width: 18, height: 18)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .strokeBorder(Color.primary.opacity(0.25), lineWidth: 1)
+                            )
+
+                        TextField("#RRGGBB", text: Binding(
+                            get: { previewCustomHexDraft.isEmpty ? palette.primaryHex : previewCustomHexDraft },
+                            set: { raw in
+                                previewCustomHexDraft = raw
+                                if let normalized = AudioAccessoryPaletteResolver.normalizeHex(raw) {
+                                    audioWearables.setStyle(
+                                        AudioAccessoryStyle(colorMode: .custom, customColorHex: normalized),
+                                        for: characterID
+                                    )
+                                }
+                            }
+                        ))
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(.body, design: .monospaced))
+                        .frame(width: 96)
+
+                        Spacer()
+
+                        Button("Reset to character default") {
+                            previewCustomHexDraft = defaultHex
+                            audioWearables.resetStyle(for: characterID)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    .padding(.leading, settingsRowTextInset)
+                }
+            }
+        }
+        .onChange(of: characterID) { _, newID in
+            let nextStyle = audioWearables.preferences.style(for: newID)
+            previewCustomHexDraft = nextStyle.customColorHex ?? AudioAccessoryPaletteResolver.defaultPrimaryHex(for: newID)
+        }
+    }
+
+    private static func swiftUIColor(fromHex hex: String) -> Color {
+        guard let (r, g, b) = AudioAccessoryPaletteResolver.rgbChannels(fromHex: hex) else {
+            return .black
+        }
+        return Color(.sRGB, red: Double(r) / 255.0, green: Double(g) / 255.0, blue: Double(b) / 255.0, opacity: 1.0)
+    }
+
+    private static func hexString(from color: Color) -> String? {
+        guard let cg = NSColor(color).usingColorSpace(.sRGB)?.cgColor,
+              let comps = cg.components, comps.count >= 3 else {
+            return nil
+        }
+        let r = Int((comps[0] * 255.0).rounded())
+        let g = Int((comps[1] * 255.0).rounded())
+        let b = Int((comps[2] * 255.0).rounded())
+        return AudioAccessoryPaletteResolver.hexString(r: r, g: g, b: b)
     }
 
     private var shapes: some View {
@@ -621,6 +1007,315 @@ struct NotchMascotSettings: View {
             }
         }
         .animation(animation, value: available && commandBar)
+    }
+
+    private var thoughtsAndRemindersCard: some View {
+        SettingsCard(title: "Reminders, Quotes & Motivation") {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    switchRow("cloud.fill", "Show thinking cloud on desktop",
+                              caption: "Randomly displays reminders, quotes, motivations, and cheering-up notes near your companion.",
+                              isOn: $desktopThoughtsEnabled)
+                        .onChange(of: desktopThoughtsEnabled) { _, _ in
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        }
+                    Button("Show Random Now") {
+                        DesktopCompanionService.shared.showRandomThoughtNow()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!desktopEnabled)
+                }
+
+                SettingsRow(symbol: "clock", title: "Thinking cloud interval",
+                            caption: "Choose how often your companion shares a reminder, quote or thought.") {
+                    HStack(spacing: 8) {
+                        Picker("Thinking cloud interval", selection: $thoughtIntervalPresetRaw) {
+                            ForEach(CompanionThoughtIntervalPreset.allCases) { preset in
+                                Text(preset.displayName).tag(preset.rawValue)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 155)
+                        .onChange(of: thoughtIntervalPresetRaw) { _, _ in
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        }
+
+                        Picker("Schedule", selection: $thoughtScheduleModeRaw) {
+                            ForEach(CompanionThoughtScheduleMode.allCases) { mode in
+                                Text(mode.displayName).tag(mode.rawValue)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 95)
+                        .onChange(of: thoughtScheduleModeRaw) { _, _ in
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        }
+                    }
+                }
+
+                if thoughtIntervalPresetRaw == CompanionThoughtIntervalPreset.custom.rawValue {
+                    SettingsRow(symbol: "timer", title: "Custom interval (seconds)",
+                                caption: "Minimum 30s, maximum 86,400s (24h).") {
+                        TextField("Seconds", value: Binding(
+                            get: { CompanionThoughtPreferences.sanitizedCustomInterval(thoughtCustomSeconds) },
+                            set: { val in
+                                thoughtCustomSeconds = CompanionThoughtPreferences.sanitizedCustomInterval(val)
+                                DesktopCompanionService.shared.syncWithPreferences()
+                            }
+                        ), format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 90)
+                    }
+                }
+
+                switchRow("checklist", "Show reminders only",
+                          caption: "Exclude quotes, motivation, and cheering-up notes from autonomous clouds.",
+                          isOn: $thoughtRemindersOnly)
+                    .onChange(of: thoughtRemindersOnly) { _, _ in
+                        DesktopCompanionService.shared.syncWithPreferences()
+                    }
+
+                if !thoughtRemindersOnly {
+                    HStack(spacing: 8) {
+                        Text("Allowed categories:")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        ForEach(CompanionThoughtKind.allCases) { kind in
+                            let isAllowed = allowedThoughtCategories.contains(kind)
+                            Button(kind.displayName) {
+                                if isAllowed {
+                                    allowedThoughtCategories.remove(kind)
+                                } else {
+                                    allowedThoughtCategories.insert(kind)
+                                }
+                                UserDefaults.standard.set(
+                                    allowedThoughtCategories.map(\.rawValue).sorted(),
+                                    forKey: DefaultsKey.notchMascotThoughtAllowedCategories
+                                )
+                                DesktopCompanionService.shared.syncWithPreferences()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                            .tint(isAllowed ? .accentColor : .secondary)
+                        }
+                    }
+                    .padding(.leading, settingsRowTextInset)
+                }
+
+                switchRow("pin", "Enable pinned reminders",
+                          caption: "Detach reminder clouds and place them anywhere on your desktop.",
+                          isOn: $pinnedRemindersEnabled)
+                    .onChange(of: pinnedRemindersEnabled) { _, _ in
+                        DesktopCompanionService.shared.syncWithPreferences()
+                    }
+
+                if pinnedRemindersEnabled {
+                    switchRow("shield", "Companion stays near pinned reminders",
+                              caption: "Reminder Guardian Mode: your companion rests and patrols around pinned tasks.",
+                              isOn: $reminderGuardianEnabled)
+                        .onChange(of: reminderGuardianEnabled) { _, _ in
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        }
+
+                    switchRow("moon.zzz", "Pause other thoughts while reminders are pinned",
+                              caption: "Keeps the desktop calm while pinned reminders are active.",
+                              isOn: $pauseThoughtsInGuardianMode)
+                        .onChange(of: pauseThoughtsInGuardianMode) { _, _ in
+                            DesktopCompanionService.shared.syncWithPreferences()
+                        }
+                }
+
+                let activePins = pinnedStore.eligiblePinnedReminders(for: selectedPack.id, in: thoughtStore)
+                if !activePins.isEmpty {
+                    Divider().opacity(0.4)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Pinned Reminders (\(activePins.count))")
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Button("Unpin All") {
+                                DesktopCompanionService.shared.unpinAllReminders()
+                            }
+                            .buttonStyle(.borderless)
+                            .controlSize(.mini)
+                        }
+                        ForEach(activePins, id: \.pin.id) { entry in
+                            HStack(spacing: 8) {
+                                Button {
+                                    thoughtStore.toggleReminderCompletion(id: entry.item.id)
+                                    DesktopCompanionService.shared.syncPinnedReminderPanels()
+                                } label: {
+                                    Image(systemName: "square")
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                Text(entry.item.text)
+                                    .font(.callout)
+                                    .lineLimit(1)
+                                Spacer()
+                                Button("Locate") {
+                                    DesktopCompanionService.shared.locatePinnedReminder(pinID: entry.pin.id)
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                                .disabled(!desktopEnabled)
+                                Button("Unpin") {
+                                    DesktopCompanionService.shared.unpinReminder(pinID: entry.pin.id)
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                            }
+                        }
+                    }
+                }
+
+                Divider().opacity(0.4)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Add Custom Item")
+                        .font(.subheadline.weight(.semibold))
+                    HStack(spacing: 8) {
+                        Picker("Type", selection: $newThoughtKind) {
+                            ForEach(CompanionThoughtKind.allCases) { kind in
+                                Text(kind.displayName).tag(kind)
+                            }
+                        }
+                        .frame(maxWidth: 140)
+
+                        Picker("Companion", selection: $newThoughtCharacterScope) {
+                            Text("All Companions").tag("all")
+                            ForEach(CharacterRegistry.shared.productionCharacters) { pack in
+                                Text(pack.name).tag(pack.id)
+                            }
+                        }
+                        .frame(maxWidth: 165)
+
+                        TextField("Write a reminder, quote, or cheering-up note…", text: $newThoughtText)
+                            .textFieldStyle(.roundedBorder)
+
+                        Button("Add") {
+                            let scope: String? = newThoughtCharacterScope == "all" ? nil : newThoughtCharacterScope
+                            if thoughtStore.addCustomItem(kind: newThoughtKind, text: newThoughtText, characterID: scope) != nil {
+                                newThoughtText = ""
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(newThoughtText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    Text("Filter:")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("All") { thoughtFilterKind = nil }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .tint(thoughtFilterKind == nil ? .accentColor : .secondary)
+                    ForEach(CompanionThoughtKind.allCases) { kind in
+                        Button(kind.displayName) { thoughtFilterKind = kind }
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                            .tint(thoughtFilterKind == kind ? .accentColor : .secondary)
+                    }
+                    Spacer()
+                    if !thoughtStore.completedDefaultIDs.isEmpty {
+                        Button("Reset Default Reminders") {
+                            thoughtStore.resetCompletedDefaultReminders()
+                        }
+                        .buttonStyle(.borderless)
+                        .controlSize(.mini)
+                    }
+                }
+
+                let displayed = thoughtStore.items(for: selectedPack.id).filter { item in
+                    thoughtFilterKind == nil || item.kind == thoughtFilterKind
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(displayed) { item in
+                        HStack(spacing: 8) {
+                            if item.kind == .reminder {
+                                Button {
+                                    thoughtStore.toggleReminderCompletion(id: item.id)
+                                } label: {
+                                    Image(systemName: item.isCompleted ? "checkmark.square.fill" : "square")
+                                        .foregroundStyle(item.isCompleted ? Color.accentColor : Color.secondary)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Image(systemName: item.kind.symbolName)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 14)
+                            }
+
+                            Text(item.text)
+                                .font(.callout)
+                                .strikethrough(item.kind == .reminder && item.isCompleted, color: .secondary)
+                                .foregroundStyle(item.kind == .reminder && item.isCompleted ? .secondary : .primary)
+                                .lineLimit(2)
+
+                            Spacer(minLength: 6)
+
+                            if let charID = item.characterID,
+                               let charName = CharacterRegistry.shared.pack(id: charID)?.name {
+                                Text(charName)
+                                    .font(.caption2.weight(.medium))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.quaternary, in: Capsule())
+                            }
+
+                            Text(item.kind.displayName)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+
+                            if item.kind == .reminder && !item.isCompleted && pinnedRemindersEnabled {
+                                let isPinned = pinnedStore.isPinned(thoughtID: item.id)
+                                Button {
+                                    if isPinned {
+                                        pinnedStore.unpin(thoughtID: item.id)
+                                        DesktopCompanionService.shared.syncPinnedReminderPanels()
+                                    } else {
+                                        DesktopCompanionService.shared.pinReminder(item)
+                                    }
+                                } label: {
+                                    Image(systemName: isPinned ? "pin.fill" : "pin")
+                                        .font(.caption)
+                                        .foregroundStyle(isPinned ? Color.accentColor : .secondary)
+                                }
+                                .buttonStyle(.borderless)
+                                .help(isPinned ? "Unpin reminder" : "Pin reminder to desktop")
+                                .disabled(!desktopEnabled)
+                            }
+
+                            Button {
+                                DesktopCompanionService.shared.showRandomThoughtNow(item: item)
+                            } label: {
+                                Image(systemName: "bubble.left")
+                                    .font(.caption)
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Preview in thinking cloud")
+                            .disabled(!desktopEnabled)
+
+                            if item.isCustom {
+                                Button {
+                                    thoughtStore.deleteCustomItem(id: item.id)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.caption)
+                                        .foregroundStyle(.red.opacity(0.8))
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+        }
     }
 
     /// An option with its icon, a line about it and a switch, like the rest of Settings.

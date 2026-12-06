@@ -1,0 +1,764 @@
+{
+  "id": "baymax",
+  "name": "Baymax",
+  "artStyle": "pixel",
+  "logicalCanvas": [
+    64,
+    64
+  ],
+  "rendering": {
+    "sampling": "nearest",
+    "interpolation": "hold",
+    "scalePolicy": "integer"
+  },
+  "homeAnchor": [
+    32,
+    32
+  ],
+  "groundAnchor": [
+    32,
+    55
+  ],
+  "traits": {
+    "energy": 0.32,
+    "curiosity": 0.67,
+    "affection": 0.9
+  },
+  "models": {
+    "desktop": "models/baymax-desktop.svg",
+    "island": "models/baymax-island.svg",
+    "island-32": "models/baymax-island-32.svg"
+  },
+  "expressions": {
+    "neutral": "expressions/baymax/neutral.svg",
+    "happy": "expressions/baymax/happy.svg",
+    "curious": "expressions/baymax/curious.svg",
+    "surprise": "expressions/baymax/surprise.svg",
+    "affection": "expressions/baymax/affection.svg",
+    "sleep": "expressions/baymax/sleep.svg",
+    "tired": "expressions/baymax/tired.svg",
+    "blink": "expressions/baymax/blink.svg"
+  },
+  "clips": {
+    "idle": {
+      "file": "animations/baymax/idle.svg",
+      "durationMs": 3200,
+      "loop": true,
+      "frames": [
+        {
+          "file": "frames/baymax/idle/00.svg",
+          "durationMs": 1300
+        },
+        {
+          "file": "frames/baymax/idle/01.svg",
+          "durationMs": 600
+        },
+        {
+          "file": "frames/baymax/idle/02.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/idle/03.svg",
+          "durationMs": 1200
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "look": {
+      "file": "animations/baymax/look.svg",
+      "durationMs": 1400,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/look/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/look/01.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/look/02.svg",
+          "durationMs": 220
+        },
+        {
+          "file": "frames/baymax/look/03.svg",
+          "durationMs": 320
+        },
+        {
+          "file": "frames/baymax/look/04.svg",
+          "durationMs": 220
+        },
+        {
+          "file": "frames/baymax/look/05.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/look/06.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "walk": {
+      "file": "animations/baymax/walk.svg",
+      "durationMs": 640,
+      "loop": true,
+      "frames": [
+        {
+          "file": "frames/baymax/walk/00.svg",
+          "durationMs": 160
+        },
+        {
+          "file": "frames/baymax/walk/01.svg",
+          "durationMs": 160
+        },
+        {
+          "file": "frames/baymax/walk/02.svg",
+          "durationMs": 160
+        },
+        {
+          "file": "frames/baymax/walk/03.svg",
+          "durationMs": 160
+        }
+      ],
+      "worldMovement": "external"
+    },
+    "greet": {
+      "file": "animations/baymax/greet.svg",
+      "durationMs": 1180,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/greet/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/greet/01.svg",
+          "durationMs": 160
+        },
+        {
+          "file": "frames/baymax/greet/02.svg",
+          "durationMs": 140
+        },
+        {
+          "file": "frames/baymax/greet/03.svg",
+          "durationMs": 140
+        },
+        {
+          "file": "frames/baymax/greet/04.svg",
+          "durationMs": 140
+        },
+        {
+          "file": "frames/baymax/greet/05.svg",
+          "durationMs": 140
+        },
+        {
+          "file": "frames/baymax/greet/06.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/greet/07.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "hop": {
+      "file": "animations/baymax/hop.svg",
+      "durationMs": 1090,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/hop/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/hop/01.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/hop/02.svg",
+          "durationMs": 110
+        },
+        {
+          "file": "frames/baymax/hop/03.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/hop/04.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/hop/05.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/hop/06.svg",
+          "durationMs": 130
+        },
+        {
+          "file": "frames/baymax/hop/07.svg",
+          "durationMs": 170
+        },
+        {
+          "file": "frames/baymax/hop/08.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "external"
+    },
+    "yield": {
+      "file": "animations/baymax/yield.svg",
+      "durationMs": 650,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/yield/00.svg",
+          "durationMs": 60
+        },
+        {
+          "file": "frames/baymax/yield/01.svg",
+          "durationMs": 80
+        },
+        {
+          "file": "frames/baymax/yield/02.svg",
+          "durationMs": 80
+        },
+        {
+          "file": "frames/baymax/yield/03.svg",
+          "durationMs": 90
+        },
+        {
+          "file": "frames/baymax/yield/04.svg",
+          "durationMs": 90
+        },
+        {
+          "file": "frames/baymax/yield/05.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/yield/06.svg",
+          "durationMs": 150
+        }
+      ],
+      "worldMovement": "external"
+    },
+    "sleep": {
+      "file": "animations/baymax/sleep.svg",
+      "durationMs": 1920,
+      "loop": true,
+      "frames": [
+        {
+          "file": "frames/baymax/sleep/00.svg",
+          "durationMs": 480
+        },
+        {
+          "file": "frames/baymax/sleep/01.svg",
+          "durationMs": 480
+        },
+        {
+          "file": "frames/baymax/sleep/02.svg",
+          "durationMs": 480
+        },
+        {
+          "file": "frames/baymax/sleep/03.svg",
+          "durationMs": 480
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "investigate": {
+      "file": "animations/baymax/investigate.svg",
+      "durationMs": 1240,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/investigate/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/investigate/01.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/investigate/02.svg",
+          "durationMs": 300
+        },
+        {
+          "file": "frames/baymax/investigate/03.svg",
+          "durationMs": 300
+        },
+        {
+          "file": "frames/baymax/investigate/04.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/investigate/05.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "music": {
+      "file": "animations/baymax/music.svg",
+      "durationMs": 880,
+      "loop": true,
+      "frames": [
+        {
+          "file": "frames/baymax/music/00.svg",
+          "durationMs": 220
+        },
+        {
+          "file": "frames/baymax/music/01.svg",
+          "durationMs": 220
+        },
+        {
+          "file": "frames/baymax/music/02.svg",
+          "durationMs": 220
+        },
+        {
+          "file": "frames/baymax/music/03.svg",
+          "durationMs": 220
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "watch": {
+      "file": "animations/baymax/watch.svg",
+      "durationMs": 2340,
+      "loop": true,
+      "frames": [
+        {
+          "file": "frames/baymax/watch/00.svg",
+          "durationMs": 850
+        },
+        {
+          "file": "frames/baymax/watch/01.svg",
+          "durationMs": 500
+        },
+        {
+          "file": "frames/baymax/watch/02.svg",
+          "durationMs": 90
+        },
+        {
+          "file": "frames/baymax/watch/03.svg",
+          "durationMs": 900
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "celebrate": {
+      "file": "animations/baymax/celebrate.svg",
+      "durationMs": 940,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/celebrate/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/celebrate/01.svg",
+          "durationMs": 150
+        },
+        {
+          "file": "frames/baymax/celebrate/02.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/celebrate/03.svg",
+          "durationMs": 180
+        },
+        {
+          "file": "frames/baymax/celebrate/04.svg",
+          "durationMs": 150
+        },
+        {
+          "file": "frames/baymax/celebrate/05.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "hug": {
+      "file": "animations/baymax/hug.svg",
+      "durationMs": 1380,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/hug/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/hug/01.svg",
+          "durationMs": 200
+        },
+        {
+          "file": "frames/baymax/hug/02.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/hug/03.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/hug/04.svg",
+          "durationMs": 200
+        },
+        {
+          "file": "frames/baymax/hug/05.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "flower": {
+      "file": "animations/baymax/flower.svg",
+      "durationMs": 1380,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/flower/00.svg",
+          "durationMs": 100
+        },
+        {
+          "file": "frames/baymax/flower/01.svg",
+          "durationMs": 200
+        },
+        {
+          "file": "frames/baymax/flower/02.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/flower/03.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/flower/04.svg",
+          "durationMs": 200
+        },
+        {
+          "file": "frames/baymax/flower/05.svg",
+          "durationMs": 180
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "low-battery": {
+      "file": "animations/baymax/low-battery.svg",
+      "durationMs": 1400,
+      "loop": true,
+      "frames": [
+        {
+          "file": "frames/baymax/low-battery/00.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/low-battery/01.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/low-battery/02.svg",
+          "durationMs": 350
+        },
+        {
+          "file": "frames/baymax/low-battery/03.svg",
+          "durationMs": 350
+        }
+      ],
+      "worldMovement": "none"
+    },
+    "expand": {
+      "file": "animations/baymax/expand.svg",
+      "durationMs": 1020,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/expand/00.svg",
+          "angleDeg": 0,
+          "bodyProgress": 0,
+          "durationMs": 110
+        },
+        {
+          "file": "frames/baymax/expand/01.svg",
+          "angleDeg": 0,
+          "bodyProgress": 0,
+          "durationMs": 65
+        },
+        {
+          "file": "frames/baymax/expand/02.svg",
+          "angleDeg": 30,
+          "bodyProgress": 0.03,
+          "durationMs": 60
+        },
+        {
+          "file": "frames/baymax/expand/03.svg",
+          "angleDeg": 60,
+          "bodyProgress": 0.06,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/04.svg",
+          "angleDeg": 90,
+          "bodyProgress": 0.12,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/05.svg",
+          "angleDeg": 120,
+          "bodyProgress": 0.19,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/06.svg",
+          "angleDeg": 150,
+          "bodyProgress": 0.28,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/07.svg",
+          "angleDeg": 180,
+          "bodyProgress": 0.4,
+          "durationMs": 65
+        },
+        {
+          "file": "frames/baymax/expand/08.svg",
+          "angleDeg": 210,
+          "bodyProgress": 0.53,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/09.svg",
+          "angleDeg": 240,
+          "bodyProgress": 0.65,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/10.svg",
+          "angleDeg": 270,
+          "bodyProgress": 0.76,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/11.svg",
+          "angleDeg": 300,
+          "bodyProgress": 0.86,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/expand/12.svg",
+          "angleDeg": 330,
+          "bodyProgress": 0.94,
+          "durationMs": 65
+        },
+        {
+          "file": "frames/baymax/expand/13.svg",
+          "angleDeg": 350,
+          "bodyProgress": 0.98,
+          "durationMs": 75
+        },
+        {
+          "file": "frames/baymax/expand/14.svg",
+          "angleDeg": 360,
+          "bodyProgress": 1,
+          "durationMs": 140
+        }
+      ],
+      "worldMovement": "none",
+      "terminalMode": "body",
+      "reducedMotion": "swap-at-safe-anchor"
+    },
+    "collapse": {
+      "file": "animations/baymax/collapse.svg",
+      "durationMs": 1020,
+      "loop": false,
+      "frames": [
+        {
+          "file": "frames/baymax/collapse/00.svg",
+          "angleDeg": 360,
+          "bodyProgress": 1,
+          "durationMs": 140
+        },
+        {
+          "file": "frames/baymax/collapse/01.svg",
+          "angleDeg": 350,
+          "bodyProgress": 0.98,
+          "durationMs": 75
+        },
+        {
+          "file": "frames/baymax/collapse/02.svg",
+          "angleDeg": 330,
+          "bodyProgress": 0.94,
+          "durationMs": 65
+        },
+        {
+          "file": "frames/baymax/collapse/03.svg",
+          "angleDeg": 300,
+          "bodyProgress": 0.86,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/04.svg",
+          "angleDeg": 270,
+          "bodyProgress": 0.76,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/05.svg",
+          "angleDeg": 240,
+          "bodyProgress": 0.65,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/06.svg",
+          "angleDeg": 210,
+          "bodyProgress": 0.53,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/07.svg",
+          "angleDeg": 180,
+          "bodyProgress": 0.4,
+          "durationMs": 65
+        },
+        {
+          "file": "frames/baymax/collapse/08.svg",
+          "angleDeg": 150,
+          "bodyProgress": 0.28,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/09.svg",
+          "angleDeg": 120,
+          "bodyProgress": 0.19,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/10.svg",
+          "angleDeg": 90,
+          "bodyProgress": 0.12,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/11.svg",
+          "angleDeg": 60,
+          "bodyProgress": 0.06,
+          "durationMs": 55
+        },
+        {
+          "file": "frames/baymax/collapse/12.svg",
+          "angleDeg": 30,
+          "bodyProgress": 0.03,
+          "durationMs": 60
+        },
+        {
+          "file": "frames/baymax/collapse/13.svg",
+          "angleDeg": 0,
+          "bodyProgress": 0,
+          "durationMs": 65
+        },
+        {
+          "file": "frames/baymax/collapse/14.svg",
+          "angleDeg": 0,
+          "bodyProgress": 0,
+          "durationMs": 110
+        }
+      ],
+      "worldMovement": "none",
+      "terminalMode": "face",
+      "reducedMotion": "swap-at-safe-anchor"
+    }
+  },
+  "bindings": {
+    "travel": "walk",
+    "greet": "greet",
+    "investigate": "investigate",
+    "yield": "yield",
+    "rest": "sleep",
+    "mediaMusic": "music",
+    "mediaVideo": "watch",
+    "celebrate": "celebrate",
+    "pet": "hug"
+  },
+  "presentation": {
+    "schemaVersion": 1,
+    "modes": [
+      "face",
+      "body"
+    ],
+    "initialMode": "face",
+    "homeMode": "face",
+    "desktopMode": "body",
+    "compactDesktop": {
+      "enabledByDefault": false,
+      "eligibleAfterIdleMs": 45000,
+      "triggers": [
+        "explicitCompact",
+        "longQuietRestAtSafeAnchor"
+      ],
+      "expandTriggers": [
+        "bodyRequiredIntent",
+        "approvedExcursion",
+        "explicitExpand"
+      ],
+      "requireSafeAnchor": true,
+      "allowDuringTravel": false
+    },
+    "enterClip": "expand",
+    "exitClip": "collapse",
+    "faceAsset": "models/baymax-island.svg",
+    "bodyAsset": "models/baymax-desktop.svg",
+    "transitionAnchor": [
+      32,
+      32
+    ],
+    "desktopGroundAnchor": [
+      32,
+      55
+    ],
+    "minimumBodyDwellMs": 12000,
+    "autonomousExcursionCooldownMs": [
+      180000,
+      420000
+    ],
+    "faceOnlyIntents": [
+      "idle",
+      "look",
+      "blink",
+      "sleepAtHome",
+      "briefReaction"
+    ],
+    "bodyIntents": [
+      "travel",
+      "investigate",
+      "greet",
+      "pet",
+      "mediaMusic",
+      "mediaVideo",
+      "rest",
+      "celebrate",
+      "hug",
+      "flower",
+      "lowBattery"
+    ],
+    "expandTriggers": [
+      "approvedExcursion",
+      "deliberateFullBodyInteraction",
+      "bodyRequiredIntent"
+    ],
+    "collapseTriggers": [
+      "homeReachedAndSettled",
+      "explicitDock"
+    ],
+    "suspendTriggers": [
+      "disabled",
+      "screenLocked",
+      "systemSleep"
+    ],
+    "quietPolicy": "stayFaceAtHomeUnlessExplicit",
+    "inputPolicy": "passThroughUnlessExplicitGrab",
+    "interruptPolicy": "reverseFromCurrentFrame; safetyMovesHostImmediately; hideOnSuspend",
+    "reducedMotion": "immediateModeSwapAtSafeAnchor",
+    "homeHandoff": "reserveDestinationOutsideIsland; keepOneVisibleHost; transferAtSameWorldAnchor; expandThenTravel; returnThenCollapse; dockFace"
+  }
+}

@@ -1317,10 +1317,68 @@ enum NotchMascotSupport {
         greetings[min(greetings.count - 1, max(0, Int(random * Double(greetings.count))))]
     }
 
+    static let minHomeRestingScale: Double = 0.50
+    static let maxHomeRestingScale: Double = 1.50
+    static let defaultHomeRestingScale: Double = 1.00
+
+    static func sanitizedHomeRestingScale(_ raw: Double) -> Double {
+        guard raw.isFinite, raw > 0 else { return defaultHomeRestingScale }
+        return max(minHomeRestingScale, min(maxHomeRestingScale, raw))
+    }
+
+    static func homeRestingScale(for characterID: String? = nil,
+                                 in defaults: UserDefaults = .standard) -> Double {
+        let targetID = characterID
+            ?? defaults.string(forKey: DefaultsKey.notchMascotCharacterID)
+            ?? "claude"
+        if let data = defaults.data(forKey: DefaultsKey.notchMascotHomeRestingScalesByCharacter),
+           let map = try? JSONDecoder().decode([String: Double].self, from: data),
+           let override = map[targetID] {
+            return sanitizedHomeRestingScale(override)
+        }
+        if let global = defaults.object(forKey: DefaultsKey.notchMascotHomeRestingScale) as? Double {
+            return sanitizedHomeRestingScale(global)
+        }
+        return defaultHomeRestingScale
+    }
+
+    static func setHomeRestingScale(_ scale: Double,
+                                    for characterID: String,
+                                    in defaults: UserDefaults = .standard) {
+        let clamped = sanitizedHomeRestingScale(scale)
+        var map: [String: Double] = [:]
+        if let data = defaults.data(forKey: DefaultsKey.notchMascotHomeRestingScalesByCharacter),
+           let decoded = try? JSONDecoder().decode([String: Double].self, from: data) {
+            map = decoded
+        }
+        if abs(clamped - defaultHomeRestingScale) < 0.001 {
+            map.removeValue(forKey: characterID)
+        } else {
+            map[characterID] = clamped
+        }
+        if map.isEmpty {
+            defaults.removeObject(forKey: DefaultsKey.notchMascotHomeRestingScalesByCharacter)
+        } else if let encoded = try? JSONEncoder().encode(map) {
+            defaults.set(encoded, forKey: DefaultsKey.notchMascotHomeRestingScalesByCharacter)
+        }
+        defaults.set(clamped, forKey: DefaultsKey.notchMascotHomeRestingScale)
+    }
+
+    static func resetHomeRestingScale(for characterID: String,
+                                      in defaults: UserDefaults = .standard) {
+        setHomeRestingScale(defaultHomeRestingScale, for: characterID, in: defaults)
+    }
+
     /// The companion's square in a closed strip of `height`, with or without
-    /// a capsule's margins around its body.
-    static func size(stripHeight: CGFloat, floats: Bool) -> CGFloat {
-        floats ? max(10, min(18, stripHeight - 6)) : max(12, min(20, stripHeight - 12))
+    /// a capsule's margins around its body, scaled by `restingScale` and
+    /// constrained to safe Dynamic Island bounds (including accessory clearance).
+    static func size(stripHeight: CGFloat,
+                     floats: Bool,
+                     restingScale: Double? = nil) -> CGFloat {
+        let base: CGFloat = floats ? max(10, min(18, stripHeight - 6)) : max(12, min(20, stripHeight - 12))
+        let scale = CGFloat(sanitizedHomeRestingScale(restingScale ?? homeRestingScale()))
+        let maxSafe = floats ? max(10, stripHeight - 4) : max(12, stripHeight - 6)
+        return max(10, min(maxSafe, (base * scale).rounded()))
     }
 
     /// Where it rests in a strip with a camera: inside a wing, a little way
@@ -1329,13 +1387,23 @@ enum NotchMascotSupport {
     static func track(stripWidth: CGFloat, stripHeight: CGFloat, wing: CGFloat,
                       cameraWidth: CGFloat, floats: Bool, bodyHeight: CGFloat,
                       side: NotchMascotSide = .left) -> NotchMascotTrack {
+        track(stripWidth: stripWidth, stripHeight: stripHeight, wing: wing,
+              cameraWidth: cameraWidth, floats: floats, bodyHeight: bodyHeight,
+              side: side, restingScale: nil)
+    }
+
+    static func track(stripWidth: CGFloat, stripHeight: CGFloat, wing: CGFloat,
+                      cameraWidth: CGFloat, floats: Bool, bodyHeight: CGFloat,
+                      side: NotchMascotSide = .left,
+                      restingScale: Double?) -> NotchMascotTrack {
         if floats {
-            let size = self.size(stripHeight: bodyHeight, floats: true)
+            let size = self.size(stripHeight: bodyHeight, floats: true, restingScale: restingScale)
             return NotchMascotTrack(width: stripWidth, height: stripHeight, size: size, rest: stripWidth / 2,
                                     hidden: nil, baseline: stripHeight / 2,
                                     ceiling: max(0, (stripHeight - bodyHeight) / 2))
         }
-        let size = self.size(stripHeight: stripHeight, floats: false)
+        let rawSize = self.size(stripHeight: stripHeight, floats: false, restingScale: restingScale)
+        let size = max(10, min(rawSize, max(10, wing - 6)))
         let gap = max(4, min(8, wing - size - 6))
         let rest = max(size / 2, wing - gap - size / 2)
         return NotchMascotTrack(width: stripWidth, height: stripHeight, size: size,
@@ -1357,15 +1425,27 @@ enum NotchMascotSupport {
     /// leave none and the activity hangs below the camera instead.
     static func track(overActivity strip: NotchGeometry, size: CGSize,
                       side: NotchMascotSide = .left) -> NotchMascotTrack? {
+        track(overActivity: strip, size: size, side: side, restingScale: nil)
+    }
+
+    static func track(overActivity strip: NotchGeometry, size: CGSize,
+                      side: NotchMascotSide = .left,
+                      restingScale: Double?) -> NotchMascotTrack? {
         if strip.floats {
             return track(stripWidth: size.width, stripHeight: strip.stripHeight, wing: 0, cameraWidth: 0,
-                         floats: true, bodyHeight: strip.stripBodyHeight)
+                         floats: true, bodyHeight: strip.stripBodyHeight, restingScale: restingScale)
         }
         guard !strip.compactActivityUsesFooter else { return nil }
         let wing = strip.compactActivityWingWidth
-        guard wing >= self.size(stripHeight: strip.stripHeight, floats: false) + wingRoom else { return nil }
+        let baseMinimum: CGFloat = 12
+        guard wing >= baseMinimum + wingRoom else { return nil }
+        let desired = self.size(stripHeight: strip.stripHeight, floats: false, restingScale: restingScale)
+        let maxWingFit = max(baseMinimum, wing - wingRoom)
+        let constrainedScale: Double? = desired > maxWingFit
+            ? Double(maxWingFit / max(1, self.size(stripHeight: strip.stripHeight, floats: false, restingScale: 1.0)))
+            : restingScale
         return track(stripWidth: strip.compactActivitySize.width, stripHeight: strip.stripHeight, wing: wing,
                      cameraWidth: strip.compactActivityCameraGap, floats: false, bodyHeight: strip.stripBodyHeight,
-                     side: side)
+                     side: side, restingScale: constrainedScale)
     }
 }

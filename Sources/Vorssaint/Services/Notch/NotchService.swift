@@ -1336,6 +1336,12 @@ final class NotchService: ObservableObject {
         // in, in view, as music arriving does, and so does hiding it in the
         // island when idle. Other preferences apply at once.
         let mascotEnabled = NotchMascotSupport.isEnabled()
+        if mascotEnabled {
+            AudioWearableService.shared.startIfNeeded()
+            AudioWearableService.shared.syncFromPreferences()
+        } else if !DesktopCompanionService.isDesktopCompanionEnabled() {
+            AudioWearableService.shared.stop()
+        }
         let mascotToggled = mascotWasEnabled.map { $0 != mascotEnabled } ?? false
         mascotWasEnabled = mascotEnabled
         let hidingToggled = syncMascotHiding(switchedOn: mascotToggled && mascotEnabled)

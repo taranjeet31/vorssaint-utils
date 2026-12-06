@@ -1054,9 +1054,29 @@ enum DefaultsKey {
     static let notchMascotDesktopReduceWhileWorking = "notchMascotDesktopReduceWhileWorking"
     static let notchMascotDesktopKeepAtHome = "notchMascotDesktopKeepAtHome"
     static let notchMascotDesktopCompactEnabled = "notchMascotDesktopCompactEnabled"
+    static let notchMascotDesktopThoughtsEnabled = "notchMascotDesktopThoughtsEnabled"
     static let notchMascotDesktopReactToSystem = "notchMascotDesktopReactToSystem"
     static let notchMascotDesktopIndependentActivities = "notchMascotDesktopIndependentActivities"
     static let notchMascotDesktopCursorInteractions = "notchMascotDesktopCursorInteractions"
+    static let notchMascotAudioWearablesEnabled = "notchMascotAudioWearablesEnabled"
+    static let notchMascotAudioWearablesAppearance = "notchMascotAudioWearablesAppearance"
+    static let notchMascotAudioWearablesSource = "notchMascotAudioWearablesSource"
+    static let notchMascotAudioWearablesStyles = "notchMascotAudioWearablesStyles"
+    static let notchMascotAudioWearablesRandomSwitchEnabled = "notchMascotAudioWearablesRandomSwitchEnabled"
+    static let notchMascotAudioWearablesSwitchFrequency = "notchMascotAudioWearablesSwitchFrequency"
+    static let notchMascotAudioWearablesCustomSwitchMinSeconds = "notchMascotAudioWearablesCustomSwitchMinSeconds"
+    static let notchMascotAudioWearablesCustomSwitchMaxSeconds = "notchMascotAudioWearablesCustomSwitchMaxSeconds"
+    static let notchMascotHomeRestingScale = "notchMascotHomeRestingScale"
+    static let notchMascotHomeRestingScalesByCharacter = "notchMascotHomeRestingScalesByCharacter"
+    static let notchMascotThoughtIntervalPreset = "notchMascotThoughtIntervalPreset"
+    static let notchMascotThoughtCustomIntervalSeconds = "notchMascotThoughtCustomIntervalSeconds"
+    static let notchMascotThoughtScheduleMode = "notchMascotThoughtScheduleMode"
+    static let notchMascotThoughtRemindersOnly = "notchMascotThoughtRemindersOnly"
+    static let notchMascotThoughtAllowedCategories = "notchMascotThoughtAllowedCategories"
+    static let notchMascotPinnedReminders = "notchMascotPinnedReminders"
+    static let notchMascotPinnedRemindersEnabled = "notchMascotPinnedRemindersEnabled"
+    static let notchMascotReminderGuardianEnabled = "notchMascotReminderGuardianEnabled"
+    static let notchMascotPauseThoughtsInGuardianMode = "notchMascotPauseThoughtsInGuardianMode"
     static let notchCommandBar = "notchCommandBar" // the Command Bar comes out of the island
     static let notchCommandBarStyle = "notchCommandBarStyle" // NotchCommandBarStyle.rawValue
     // Legacy inverse preference; the explicit visibility switch supersedes it.
@@ -1702,6 +1722,7 @@ enum Defaults {
         DefaultsKey.notchMascotDesktopReduceWhileWorking: false,
         DefaultsKey.notchMascotDesktopKeepAtHome: false,
         DefaultsKey.notchMascotDesktopCompactEnabled: false,
+        DefaultsKey.notchMascotDesktopThoughtsEnabled: true,
         DefaultsKey.notchMascotDesktopReactToSystem: true,
         DefaultsKey.notchMascotDesktopIndependentActivities: true,
         DefaultsKey.notchMascotDesktopCursorInteractions: true,

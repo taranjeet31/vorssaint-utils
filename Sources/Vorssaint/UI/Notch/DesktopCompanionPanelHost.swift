@@ -16,6 +16,7 @@ private final class DesktopCompanionContainerView: NSView {
     var onDragMoved: ((CGPoint) -> Void)?
     var onDragEnded: ((CGPoint) -> Void)?
     var onClicked: (() -> Void)?
+    var onPositionChanged: ((CGPoint) -> Void)?
     var isDragEnabled: Bool = false
 
     private var dragOffsetFromCenter: CGPoint = .zero
@@ -97,6 +98,7 @@ final class DesktopCompanionPanelHost: NSObject {
     var onDragMoved: ((CGPoint) -> Void)?
     var onDragEnded: ((CGPoint) -> Void)?
     var onClicked: (() -> Void)?
+    var onPositionChanged: ((CGPoint) -> Void)?
 
     override init() {
         let initialExtent = DesktopCompanionSize.medium.panelExtent
@@ -470,6 +472,7 @@ final class DesktopCompanionPanelHost: NSObject {
         effectsLayer.frame = containerView.bounds
         effectsLayer.contentsScale = backingScale
         updateGrappleLine()
+        onPositionChanged?(center)
     }
 
     private func playMovementIntent(for spec: DesktopCompanionMotionSpec, reduceMotion: Bool) {

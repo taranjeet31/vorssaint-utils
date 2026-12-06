@@ -14,7 +14,12 @@ protocol CompanionRenderer: AnyObject {
                expression: CompanionExpressionState,
                facing: CompanionFacingDirection,
                reducedMotion: Bool)
+    func setWearableState(_ state: AudioWearableRenderState)
     func reset()
+}
+
+extension CompanionRenderer {
+    func setWearableState(_ state: AudioWearableRenderState) {}
 }
 
 /// Wraps Vorssaint's built-in `NotchMascotRig` so the legacy minimal/robot mascot
@@ -71,6 +76,10 @@ final class CompanionVectorRenderer: CompanionRenderer {
 
     func reset() {
         rig.reset(to: .idle)
+    }
+
+    func setWearableState(_ state: AudioWearableRenderState) {
+        rig.setWearableState(state)
     }
 
     private static func mapExpressionToMood(_ expr: CompanionExpression, fallback: NotchMascotMood) -> NotchMascotMood {
